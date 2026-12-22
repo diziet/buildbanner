@@ -29,6 +29,7 @@ to change the endpoint or the banner's appearance.
 Run `make help` from the repository root to list all targets. On macOS, install
 Git, Make, `uv`, the GitHub CLI (`gh`), Homebrew Ruby with Bundler and Google Chrome
 before running `make install`.
+See the [shared Make guide](https://github.com/diziet/devops/blob/main/docs/make.md) for locks and merge recovery.
 
 | Command | What it does |
 | --- | --- |
