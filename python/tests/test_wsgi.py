@@ -1,4 +1,4 @@
-"""WSGI wrapper tests for buildbanner.wsgi module."""
+"""WSGI wrapper tests for buildbanner.wsgi."""
 
 import json
 import logging
@@ -13,7 +13,7 @@ from tests.conftest import (
 
 
 def _reload_wsgi(**env_overrides):
-    """Reload core and wsgi modules, return buildbanner_wsgi function."""
+    """Reload buildbanner.core and buildbanner.wsgi, then return the buildbanner_wsgi function."""
     return reload_adapter(
         'buildbanner.wsgi', 'buildbanner_wsgi', **env_overrides,
     )
@@ -65,7 +65,7 @@ class _ResponseCapture:
         self.headers = headers
 
     def get_header(self, name: str) -> Optional[str]:
-        """Get a response header by name (case-insensitive)."""
+        """Get a response header by name, ignoring case."""
         lower_name = name.lower()
         for header_name, header_value in self.headers:
             if header_name.lower() == lower_name:
@@ -74,10 +74,10 @@ class _ResponseCapture:
 
 
 class TestHappyPath:
-    """Happy-path WSGI tests."""
+    """Tests for successful WSGI requests."""
 
     def test_returns_200_with_json(self):
-        """GET /buildbanner.json returns 200 with JSON body."""
+        """GET /buildbanner.json returns 200 with a JSON body."""
         with patch('subprocess.run', side_effect=make_git_side_effect()):
             factory = _reload_wsgi()
             app = factory(_dummy_wsgi_app)
@@ -92,7 +92,7 @@ class TestHappyPath:
         assert data['_buildbanner']['version'] == 1
 
     def test_sha_and_sha_full_present(self):
-        """Response includes both sha (7-char) and sha_full (40-char)."""
+        """The response includes sha (7 characters) and sha_full (40 characters)."""
         with patch('subprocess.run', side_effect=make_git_side_effect()):
             factory = _reload_wsgi()
             app = factory(_dummy_wsgi_app)
@@ -145,7 +145,7 @@ class TestInterception:
     """Path interception and pass-through tests."""
 
     def test_intercepts_default_path(self):
-        """Middleware intercepts GET on default /buildbanner.json."""
+        """The middleware intercepts GET requests to the default path, /buildbanner.json."""
         with patch('subprocess.run', side_effect=make_git_side_effect()):
             factory = _reload_wsgi()
             app = factory(_dummy_wsgi_app)
@@ -158,7 +158,7 @@ class TestInterception:
         assert '_buildbanner' in data
 
     def test_non_matching_path_passes_through(self):
-        """Requests to other paths pass through to wrapped app."""
+        """The middleware passes requests for other paths to the wrapped app."""
         with patch('subprocess.run', side_effect=make_git_side_effect()):
             factory = _reload_wsgi()
             app = factory(_dummy_wsgi_app)
@@ -171,7 +171,7 @@ class TestInterception:
         assert body == b'ok'
 
     def test_post_to_banner_path_passes_through(self):
-        """POST to the banner path passes through (only GET intercepted)."""
+        """The middleware passes POST requests to the banner path through to the wrapped app. It intercepts only GET requests."""
         with patch('subprocess.run', side_effect=make_git_side_effect()):
             factory = _reload_wsgi()
             app = factory(_dummy_wsgi_app)
@@ -201,7 +201,7 @@ class TestTokenAuth:
     """Token authentication tests."""
 
     def test_valid_token_returns_200(self):
-        """Valid Bearer token returns 200."""
+        """The middleware returns 200 for a valid Bearer token."""
         with patch('subprocess.run', side_effect=make_git_side_effect()):
             factory = _reload_wsgi()
             app = factory(_dummy_wsgi_app, token=VALID_TEST_TOKEN)
@@ -215,7 +215,7 @@ class TestTokenAuth:
         assert capture.status == '200 OK'
 
     def test_invalid_token_returns_401(self):
-        """Invalid Bearer token returns 401."""
+        """The middleware returns 401 for an invalid Bearer token."""
         with patch('subprocess.run', side_effect=make_git_side_effect()):
             factory = _reload_wsgi()
             app = factory(_dummy_wsgi_app, token=VALID_TEST_TOKEN)
@@ -229,7 +229,7 @@ class TestTokenAuth:
         assert capture.status == '401 Unauthorized'
 
     def test_missing_token_returns_401(self):
-        """Missing token header returns 401."""
+        """The middleware returns 401 when the token header is missing."""
         with patch('subprocess.run', side_effect=make_git_side_effect()):
             factory = _reload_wsgi()
             app = factory(_dummy_wsgi_app, token=VALID_TEST_TOKEN)
@@ -240,7 +240,7 @@ class TestTokenAuth:
         assert capture.status == '401 Unauthorized'
 
     def test_short_token_disables_auth(self, caplog):
-        """Short token (<16 chars) disables auth with warning."""
+        """The middleware disables authentication and logs a warning when the token has fewer than 16 characters."""
         with patch('subprocess.run', side_effect=make_git_side_effect()):
             factory = _reload_wsgi()
             app = factory(_dummy_wsgi_app, token='short')
