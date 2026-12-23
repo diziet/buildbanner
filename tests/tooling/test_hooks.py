@@ -1,4 +1,4 @@
-"""Read-only-main hooks: pre-commit, pre-merge-commit, pre-push, ref-transaction."""
+"""Test the pre-commit, pre-merge-commit, pre-push and ref-transaction hooks that keep main read-only."""
 
 from __future__ import annotations
 
