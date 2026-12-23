@@ -15,12 +15,12 @@ import { readCache, writeCache, hasCacheEntry } from "./cache.js";
 
 const SYMBOL_KEY = Symbol.for("buildbanner");
 
-/** Return the instance record stored on window, which may be pending or destroyed. */
+/** Return the instance record stored on window even if the instance is pending or destroyed. */
 function _getInstance() {
   return window[SYMBOL_KEY];
 }
 
-/** Get the active (non-destroyed) instance, or null. */
+/** Return the instance or null if the instance is missing or destroyed. */
 function _getActiveInstance() {
   const instance = _getInstance();
   if (!instance || instance.destroyed) return null;
@@ -38,8 +38,8 @@ function _clearInstance() {
 }
 
 /**
- * Stop the instance's uptime ticker, polling and theme observer, restore the padding, and remove
- * its DOM.
+ * Stop the instance's uptime ticker, polling and theme observer.
+ * Restore the padding and remove the banner from the DOM.
  */
 function _teardown(instance) {
   if (instance.tickerTimerId) {
@@ -74,8 +74,8 @@ async function _fetchOrTeardown(ctx) {
 }
 
 /**
- * Render the segments, start polling, add the dismiss button and store the instance. Returns it, or
- * null when the banner is hidden or setup fails.
+ * Render the segments, start polling, add the dismiss button and store the instance.
+ * Return the instance or null if the banner is hidden or setup fails.
  */
 function _renderAndSetup(ctx) {
   const {
@@ -142,8 +142,8 @@ function _renderAndSetup(ctx) {
 }
 
 /**
- * After a render from the cache, fetch in the background; re-render when the SHA or server_started
- * changed.
+ * After rendering the cached banner, fetch the data in the background.
+ * Re-render if the SHA or server_started has changed.
  */
 function _backgroundRefresh(instance, logger) {
   fetchBannerData(instance.config.endpoint, {
@@ -165,7 +165,7 @@ function _backgroundRefresh(instance, logger) {
       writeCache(instance.config.endpoint, newData, instance.config.theme);
     }
   }).catch(() => {
-    // Nothing awaits this promise; drop the error so that it never reaches the host page.
+    // No caller awaits this promise. Catch the error so it never reaches the host page.
   });
 }
 
@@ -193,8 +193,8 @@ async function init(opts = {}) {
 
     const logger = createLogger(config.debug);
 
-    // Add the padding and an empty banner before the fetch, so the page does not flash when the
-    // data arrives.
+    // Add the padding and an empty banner before fetching the data.
+    // This prevents the page from flashing when the data arrives.
     const bannerHeight = parseInt(config.height, 10) || DEFAULT_HEIGHT;
     const pushState = applyPush(config, bannerHeight, logger);
     const positionMode = resolvePositionMode(pushState.mode);
@@ -271,7 +271,7 @@ function _rerender(instance) {
   }
 }
 
-/** Fetch the endpoint now and re-render. */
+/** Fetch the banner data from the endpoint now and re-render the banner. */
 async function refresh() {
   try {
     const instance = _getActiveInstance();
@@ -317,8 +317,8 @@ function update(partialData) {
 }
 
 /**
- * Remove the banner and stop its timers and listeners. Afterwards the methods of window.BuildBanner
- * do nothing until init() is called.
+ * Remove the banner and stop its timers and listeners.
+ * The methods of window.BuildBanner then do nothing until a caller invokes init().
  */
 function destroy() {
   try {
@@ -362,7 +362,7 @@ function _restoreMethods() {
   Object.assign(BuildBanner, ORIGINAL_METHODS);
 }
 
-/** Return the first <script src> whose URL contains "buildbanner", or null. */
+/** Return the first <script src> whose URL contains "buildbanner". Return null if none matches. */
 function _findScriptEl() {
   const scripts = document.querySelectorAll("script[src]");
   for (const s of scripts) {
@@ -373,19 +373,19 @@ function _findScriptEl() {
   return null;
 }
 
-/** Initialize from the script tag's data attributes, unless it has data-manual. */
+/** Initialize the banner from the script tag's data attributes unless the tag has data-manual. */
 function _autoInit() {
   const scriptEl = _findScriptEl();
   if (!scriptEl) return;
   if (scriptEl.dataset.manual !== undefined) return;
 
   const config = parseConfig(scriptEl);
-  init(config).catch(() => { /* No caller awaits this; keep errors from the host page. */ });
+  init(config).catch(() => { /* No caller awaits this promise. Catch errors so they never reach the host page. */ });
 }
 
 /**
- * True when the script tag has no data-manual, has data-cache="true" and a data-endpoint, and a
- * valid cache entry exists for that endpoint.
+ * Return true if the script tag has data-cache="true" and a data-endpoint but no data-manual,
+ * and the cache has a valid entry for that endpoint.
  */
 function _hasCachedData(scriptEl) {
   if (!scriptEl) return false;
