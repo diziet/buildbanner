@@ -42,7 +42,7 @@ UNSAFE_VALUE = re.compile(r"\n|<!--|-->")
 
 @dataclass(frozen=True)
 class Marker:
-    """One live marker: its doc, 1-based line, span in the text and fact name."""
+    """A live marker records its document, 1-based line number, text range and fact name."""
 
     doc: str
     line: int
@@ -90,7 +90,7 @@ def find_markers(doc: str, text: str) -> tuple[list[Marker], list[str]]:
 def compute_values(
     root: Path, registry: dict[str, Fact], names: set[str]
 ) -> dict[str, str]:
-    """Compute each named fact once; FactError names the fact that failed."""
+    """Compute each named fact once. FactError identifies the fact whose computation failed."""
     values: dict[str, str] = {}
     for name in sorted(names):
         try:
@@ -120,7 +120,7 @@ def render(text: str, markers: list[Marker], values: dict[str, str]) -> str:
 
 
 def registry_problems(registry: dict[str, Fact], markers: list[Marker]) -> list[str]:
-    """Report markers naming unregistered facts and registered facts nobody uses."""
+    """Report markers that name unregistered facts and registered facts with no marker."""
     used = {marker.name for marker in markers}
     known = ", ".join(sorted(registry))
     problems = [
@@ -137,7 +137,7 @@ def registry_problems(registry: dict[str, Fact], markers: list[Marker]) -> list[
 
 
 def run(root: Path, registry: dict[str, Fact], mode: str) -> int:
-    """Check or rewrite every marked doc; return the exit code."""
+    """Check or rewrite every document with a fact marker and return the exit code."""
     texts = {doc: (root / doc).read_text(encoding="utf-8") for doc in marked_docs(root)}
     markers: dict[str, list[Marker]] = {}
     problems: list[str] = []
@@ -164,7 +164,7 @@ def _apply(
     values: dict[str, str],
     mode: str,
 ) -> int:
-    """Diff or write the rendered docs according to the mode."""
+    """Print a diff, write the rendered documents or do both, depending on the mode."""
     stale = 0
     for doc, text in texts.items():
         rendered = render(text, markers[doc], values)
