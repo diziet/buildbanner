@@ -53,7 +53,7 @@ describe("BuildBanner lifecycle", () => {
     return host.shadowRoot.querySelector(`[data-segment='${name}']`).textContent;
   }
 
-  it("refresh() re-fetches and updates segments", async () => {
+  it("refresh() fetches the data again and updates the segments", async () => {
     await initBanner();
     expect(segmentText(getHost(), "sha")).toBe("a1b2c3d");
 
@@ -64,7 +64,7 @@ describe("BuildBanner lifecycle", () => {
     expect(segmentText(getHost(), "branch")).toBe("dev");
   });
 
-  it("refresh() with endpoint failure keeps last data", async () => {
+  it("refresh() retains the previous data when the endpoint request fails", async () => {
     await initBanner();
 
     vi.spyOn(console, "debug").mockImplementation(() => {});
@@ -74,7 +74,7 @@ describe("BuildBanner lifecycle", () => {
     expect(segmentText(getHost(), "sha")).toBe("a1b2c3d");
   });
 
-  it("update({ custom: { model: 'new' } }) merges into current state", async () => {
+  it("update({ custom: { model: 'new' } }) merges the new model into the current state", async () => {
     await initBanner();
 
     BuildBanner.update({ custom: { model: "new" } });
@@ -83,7 +83,7 @@ describe("BuildBanner lifecycle", () => {
     expect(segmentText(getHost(), "custom-region")).toBe("us-east");
   });
 
-  it("update() re-renders without fetch", async () => {
+  it("update() renders the banner again without fetching data", async () => {
     await initBanner();
     mockFetch.mockClear();
 
@@ -93,7 +93,7 @@ describe("BuildBanner lifecycle", () => {
     expect(segmentText(getHost(), "branch")).toBe("feature");
   });
 
-  it("update() with partial custom merges (does not replace entire custom map)", async () => {
+  it("update() merges partial custom data into the existing custom map", async () => {
     await initBanner();
 
     BuildBanner.update({ custom: { newkey: "val" } });
@@ -103,7 +103,7 @@ describe("BuildBanner lifecycle", () => {
     expect(segmentText(getHost(), "custom-newkey")).toBe("val");
   });
 
-  it("update() of status fields re-renders status dots", async () => {
+  it("update() renders the status dots again when status fields change", async () => {
     const dataWithStatus = {
       sha: "abc1234",
       branch: "main",
@@ -117,7 +117,7 @@ describe("BuildBanner lifecycle", () => {
     expect(segmentText(getHost(), "tests")).toContain("3 failed");
   });
 
-  it("methods become no-ops after destroy (no error thrown)", async () => {
+  it("methods have no effect and throw no errors after destroy()", async () => {
     await initBanner();
     BuildBanner.destroy();
 
@@ -127,7 +127,7 @@ describe("BuildBanner lifecycle", () => {
     expect(() => BuildBanner.destroy()).not.toThrow();
   });
 
-  it("init() after destroy creates new instance", async () => {
+  it("init() creates a new instance after destroy()", async () => {
     await initBanner();
     BuildBanner.destroy();
     expect(getHost()).toBeNull();
@@ -140,7 +140,7 @@ describe("BuildBanner lifecycle", () => {
     expect(BuildBanner.isVisible()).toBe(true);
   });
 
-  it("update() while polling is active works (data merges)", async () => {
+  it("update() merges data while polling is active", async () => {
     const data = { sha: "poll123", branch: "main" };
     mockFetch.mockResolvedValue(mockResponse(data));
     await BuildBanner.init({ endpoint: "/buildbanner.json", poll: 30 });
@@ -151,7 +151,7 @@ describe("BuildBanner lifecycle", () => {
     expect(segmentText(getHost(), "sha")).toBe("poll123");
   });
 
-  it("refresh() after destroy is a no-op", async () => {
+  it("refresh() has no effect after destroy()", async () => {
     await initBanner();
     BuildBanner.destroy();
     mockFetch.mockClear();

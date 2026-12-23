@@ -1,4 +1,4 @@
-/** Tests for link generation module. */
+/** Tests for the link generation module. */
 // @vitest-environment jsdom
 import { describe, it, expect } from "vitest";
 import { createLink } from "../src/links.js";
@@ -9,12 +9,12 @@ describe("createLink", () => {
   const GITLAB_REPO = "https://gitlab.com/acme/app";
   const BITBUCKET_REPO = "https://bitbucket.org/acme/app";
 
-  it("GitHub commit link correct", () => {
+  it("GitHub commit link uses /commit/", () => {
     const url = createLink(GITHUB_REPO, "commit", "abc1234", []);
     expect(url).toBe("https://github.com/acme/app/commit/abc1234");
   });
 
-  it("GitHub tree link correct", () => {
+  it("GitHub tree link uses /tree/", () => {
     const url = createLink(GITHUB_REPO, "tree", "main", []);
     expect(url).toBe("https://github.com/acme/app/tree/main");
   });
@@ -39,12 +39,12 @@ describe("createLink", () => {
     expect(url).toBe("https://bitbucket.org/acme/app/src/main");
   });
 
-  it("self-hosted GitLab returns null with empty hostPatterns", () => {
+  it("createLink returns null for self-hosted GitLab when hostPatterns is empty", () => {
     const url = createLink("https://gitlab.mycompany.com/team/proj", "commit", "abc1234", []);
     expect(url).toBeNull();
   });
 
-  it("custom hostPattern for git.mycompany.com generates correct link", () => {
+  it("custom hostPattern for git.mycompany.com generates a commit link with /-/commit/", () => {
     const patterns = [
       { host: "git.mycompany.com", commitPath: "/-/commit/{sha}", treePath: "/-/tree/{branch}" },
     ];
@@ -52,7 +52,7 @@ describe("createLink", () => {
     expect(url).toBe("https://git.mycompany.com/team/proj/-/commit/abc1234");
   });
 
-  it("custom hostPattern takes precedence over built-in for same host", () => {
+  it("a custom hostPattern overrides the built-in pattern for the same host", () => {
     const patterns = [
       { host: "github.com", commitPath: "/custom-commit/{sha}", treePath: "/custom-tree/{branch}" },
     ];
@@ -60,22 +60,22 @@ describe("createLink", () => {
     expect(url).toBe("https://github.com/acme/app/custom-commit/abc1234");
   });
 
-  it("Gitea host returns null without custom pattern", () => {
+  it("createLink returns null for a Gitea host without a custom pattern", () => {
     const url = createLink("https://gitea.example.com/org/repo", "commit", "abc1234", []);
     expect(url).toBeNull();
   });
 
-  it("Azure DevOps returns null without custom pattern", () => {
+  it("createLink returns null for Azure DevOps without a custom pattern", () => {
     const url = createLink("https://dev.azure.com/org/project", "commit", "abc1234", []);
     expect(url).toBeNull();
   });
 
-  it("null repo_url returns null", () => {
+  it("createLink returns null when repo_url is null", () => {
     const url = createLink(null, "commit", "abc1234", []);
     expect(url).toBeNull();
   });
 
-  it("sha_full is used for commit link when present (fallback to sha)", () => {
+  it("the commit link uses sha_full when available and sha otherwise", () => {
     const fullSha = "abc1234567890abcdef1234567890abcdef123456";
     const url = createLink(GITHUB_REPO, "commit", fullSha, []);
     expect(url).toBe(`https://github.com/acme/app/commit/${fullSha}`);
@@ -110,7 +110,7 @@ describe("link DOM attributes (via segments)", () => {
     expect(branchEl.tagName).toBe("SPAN");
   });
 
-  it("sha_full is used for commit link URL, sha for display text", () => {
+  it("the commit link uses sha_full in the URL and displays sha", () => {
     const wrapper = document.createElement("div");
     const data = {
       sha: "abc1234",
@@ -124,7 +124,7 @@ describe("link DOM attributes (via segments)", () => {
     expect(anchor.href).toContain("abc1234567890abcdef1234567890abcdef123456");
   });
 
-  it("unknown host renders SHA and branch as plain <span>", () => {
+  it("renderSegments renders the SHA and branch as plain <span> elements when the host is unknown", () => {
     const wrapper = document.createElement("div");
     const data = {
       sha: "abc1234",
