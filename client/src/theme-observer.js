@@ -11,7 +11,7 @@ import {
 
 const OVERRIDE_STYLE_ID = "bb-theme-override";
 
-/** Build CSS variable override string for a given scheme. */
+/** Build a CSS string that overrides the variables for the given color scheme. */
 function _buildOverrideCss(scheme) {
   if (scheme === "light") {
     return `:host { --bb-bg: ${LIGHT_BG}; --bb-fg: ${LIGHT_FG}; --bb-link: ${LIGHT_LINK}; }`;

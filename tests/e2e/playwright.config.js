@@ -7,8 +7,8 @@ module.exports = defineConfig({
   retries: 0,
   projects: [
     {
-      // channel 'chrome' launches the installed Google Chrome, which updates itself, instead of
-      // the Chromium build that `npx playwright install` downloads for the pinned Playwright.
+      // The 'chrome' channel launches the installed Google Chrome, which updates automatically.
+      // `npx playwright install` downloads a separate Chromium build for the pinned Playwright version.
       name: 'chrome',
       use: { browserName: 'chromium', channel: 'chrome' },
     },

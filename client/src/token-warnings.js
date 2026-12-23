@@ -44,6 +44,6 @@ export function checkTokenWarnings(config) {
       );
     }
   } catch {
-    /* The warnings are advisory; an error here must not reach the host app. */
+    /* The warnings are advisory. An error here must not reach the host app. */
   }
 }

@@ -3,11 +3,11 @@
 /**
  * Return true when the server's environment is in envHideList, ignoring case.
  *
- * Returns false when the server response has no environment, even if
- * envHideList is set: the banner renders when the server does not report an
- * environment.
+ * If the server response has no environment, return false even if
+ * envHideList is set. The banner renders when the server does not report
+ * an environment.
  *
- * @param {string[]|null} envHideList - Environments in which the banner hides.
+ * @param {string[]|null} envHideList - Environments in which the banner is hidden.
  * @param {string|undefined} environment - The `environment` field of the server response.
  * @returns {boolean} True if the banner should be hidden.
  */

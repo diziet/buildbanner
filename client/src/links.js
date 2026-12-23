@@ -16,7 +16,7 @@ function _findPattern(hostname, hostPatterns) {
 
 const TEMPLATE_MAP = { commit: "commitPath", tree: "treePath" };
 
-/** Build a full URL from repo_url, path template, and value. */
+/** Build a full URL from repo_url, a path template and a value. */
 function _buildUrl(repoUrl, template, value) {
   const encoded = encodeURIComponent(value);
   const path = template.replace("{sha}", encoded).replace("{branch}", encoded);

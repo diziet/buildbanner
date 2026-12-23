@@ -1,6 +1,6 @@
-/** Shared test helpers for BuildBanner client tests. */
+/** Shared helpers for BuildBanner client tests. */
 
-/** Create a mock Response object for fetch stubbing. */
+/** Create a mock Response for a fetch stub. */
 export function mockResponse(body, { status = 200, contentType = "application/json" } = {}) {
   return {
     ok: status >= 200 && status < 300,

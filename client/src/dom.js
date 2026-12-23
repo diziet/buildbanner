@@ -7,7 +7,7 @@ export const DEFAULT_HEIGHT = constants.DEFAULT_HEIGHT;
 const DEFAULT_Z_INDEX = constants.DEFAULT_Z_INDEX;
 const VALID_POSITION_MODES = ["sticky", "fixed"];
 
-/** Parse height and zIndex as integers; a missing, zero or invalid value gets the default. */
+/** Parse height and zIndex as integers. Use the default for each missing, zero or invalid value. */
 function _resolveStyleValues(config) {
   const height = parseInt(config.height, 10) || DEFAULT_HEIGHT;
   const zIndex = parseInt(config.zIndex, 10) || DEFAULT_Z_INDEX;
@@ -38,7 +38,7 @@ function _buildWrapperCssProperties(height, zIndex, positionMode = "sticky") {
       box-sizing: border-box;`;
 }
 
-/** Build anchor link CSS rules for a given parent selector. */
+/** Build CSS rules for links under the parent selector. */
 function _buildAnchorCss(parentSelector) {
   return `
     ${parentSelector} a {
@@ -122,10 +122,10 @@ function _applyCommonAttributes(host, wrapper) {
 }
 
 /**
- * Create the banner host element with Shadow DOM (or fallback).
+ * Create the banner host element. Use the fallback if Shadow DOM is unavailable.
  * @param {object} config - Banner configuration.
- * @param {"sticky"|"fixed"} positionMode - CSS position for the wrapper ("sticky" for push, "fixed"
- * for overlay).
+ * @param {"sticky"|"fixed"} positionMode - CSS position for the wrapper. Use "sticky" for push
+ * mode and "fixed" for overlay mode.
  * @returns {{ host: Element, shadowRoot: ShadowRoot|null, wrapper: Element, fallbackStyle:
  * Element|null }|null}
  */

@@ -1,10 +1,10 @@
-/** Poll the endpoint, with exponential backoff and a pause while the tab is hidden. */
+/** Poll the endpoint with exponential backoff. Pause polling while the tab is hidden. */
 
 const MAX_INTERVAL_SEC = 300;
 
 /**
- * Start polling every config.poll seconds; returns the polling state, or null when config.poll is
- * not a positive number.
+ * Start polling every config.poll seconds and return the polling state.
+ * Return null if config.poll is not a positive number.
  */
 export function startPolling(config, fetchFn, onData, logger) {
   const baseInterval = config.poll;
@@ -66,13 +66,13 @@ export function stopPolling(state) {
   }
 }
 
-/** Apply backoff and log failure reason. */
+/** Apply backoff and log the reason for the failure. */
 function _handleFailure(state, logger, reason) {
   _backoff(state);
   if (logger) logger.log(`${reason}, backing off to ${state.currentInterval}s`);
 }
 
-/** Double the current interval, capped at MAX_INTERVAL_SEC. */
+/** Double the current interval up to a maximum of MAX_INTERVAL_SEC seconds. */
 function _backoff(state) {
   const doubled = state.currentInterval * 2;
   state.currentInterval = Math.min(doubled, MAX_INTERVAL_SEC);

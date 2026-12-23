@@ -14,7 +14,7 @@ function _formatElapsed(ms) {
   return `${seconds}s`;
 }
 
-/** Parse ISO string and return elapsed ms since that time, or null. */
+/** Return the milliseconds since the ISO timestamp, or null if it is missing, invalid or in the future. */
 function _parseElapsedMs(isoString) {
   if (!isoString) return null;
   const date = new Date(isoString);
@@ -24,14 +24,14 @@ function _parseElapsedMs(isoString) {
   return elapsed;
 }
 
-/** Compute uptime from server_started ISO string. Returns "up Xh Ym" or null. */
+/** Format uptime from the server_started ISO timestamp as "up Xh Ym", or return null. */
 export function formatUptime(serverStartedISO) {
   const elapsed = _parseElapsedMs(serverStartedISO);
   if (elapsed === null) return null;
   return `up ${_formatElapsed(elapsed)}`;
 }
 
-/** Compute deploy age from deployed_at ISO string. Returns "deployed Xh ago" or null. */
+/** Format deploy age from the deployed_at ISO timestamp as "deployed Xh ago", or return null. */
 export function formatDeployAge(deployedAtISO) {
   const elapsed = _parseElapsedMs(deployedAtISO);
   if (elapsed === null) return null;
@@ -39,8 +39,8 @@ export function formatDeployAge(deployedAtISO) {
 }
 
 /**
- * Set the element's text to the uptime now and every 60 s after.
- * The first tick after the element leaves the DOM clears the interval. Returns the interval ID.
+ * Set the element's text to the current uptime immediately and every 60 s thereafter.
+ * Clear the interval on the first tick after the element leaves the DOM. Return the interval ID.
  */
 export function startUptimeTicker(element, serverStartedISO) {
   if (!element || !serverStartedISO) return null;

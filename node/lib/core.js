@@ -1,4 +1,4 @@
-/** Read the git information and build the BuildBanner JSON response for the Node adapters. */
+/** Read Git information and build the BuildBanner JSON response for the Node adapters. */
 'use strict';
 
 const childProcess = require('child_process');
@@ -9,10 +9,10 @@ const SHORT_SHA_LEN = 7;
 const MIN_SHA_FULL_LEN = 8;
 const MIN_TOKEN_LEN = 16;
 
-// Tests replace _exec through _setExec to mock the git calls.
+// Tests call _setExec to replace _exec and mock Git commands.
 let _exec = childProcess.execSync;
 
-/** Run a git command, return trimmed stdout or null on failure. */
+/** Run a Git command and return trimmed stdout. Return null if the command fails. */
 function _runGit(command) {
   try {
     return _exec(command, {
@@ -25,7 +25,7 @@ function _runGit(command) {
   }
 }
 
-/** Replace the exec function (for testing). */
+/** Replace the exec function for tests. */
 function _setExec(fn) {
   _exec = fn;
 }
@@ -35,7 +35,7 @@ function _resetExec() {
   _exec = childProcess.execSync;
 }
 
-/** Read git info by spawning git subprocesses. */
+/** Read Git information by running Git commands in subprocesses. */
 function _readGitInfo() {
   const logLine = _runGit('git log -1 --format="%H %h %cd" --date=iso-strict');
   let shaFull = null;
@@ -76,7 +76,7 @@ function _sanitizeUrl(raw) {
     url = `https://${sshMatch[1]}/${sshMatch[2]}`;
   }
 
-  // Convert ssh:// protocol to https://
+  // Replace ssh:// with https://
   if (url.startsWith('ssh://')) {
     url = url.replace(/^ssh:\/\//, 'https://');
   }
@@ -96,7 +96,7 @@ function _sanitizeUrl(raw) {
   return url;
 }
 
-/** Merge source entries into target, stringifying values and omitting nulls. */
+/** Merge entries from source into target. Skip null and undefined values and convert the rest to strings. */
 function _mergeCustomFields(target, source) {
   for (const [key, value] of Object.entries(source)) {
     if (value == null) continue;
@@ -104,7 +104,7 @@ function _mergeCustomFields(target, source) {
   }
 }
 
-/** Read custom fields from BUILDBANNER_CUSTOM_* env vars. */
+/** Read custom fields from BUILDBANNER_CUSTOM_* environment variables. */
 function _readCustomEnv() {
   const custom = {};
   const prefix = 'BUILDBANNER_CUSTOM_';
@@ -122,7 +122,7 @@ function _readCustomEnv() {
   return Object.keys(custom).length > 0 ? custom : null;
 }
 
-/** Apply env var overrides to git-derived values. */
+/** Use environment variables to override values from Git. */
 function _applyEnvOverrides(gitInfo) {
   const info = { ...gitInfo };
 
@@ -149,7 +149,7 @@ function _applyEnvOverrides(gitInfo) {
   return info;
 }
 
-/** Constant-time string comparison to prevent timing attacks. */
+/** Compare strings of equal byte length in constant time to prevent timing attacks. */
 function _safeCompare(a, b) {
   const bufA = Buffer.from(a);
   const bufB = Buffer.from(b);
@@ -162,18 +162,18 @@ function _safeCompare(a, b) {
 /**
  * Create a BuildBanner handler configuration.
  * @param {object} [options] - Configuration options.
- * @param {string} [options.token] - Auth token for endpoint protection.
- * @param {Function} [options.extras] - Callback returning dynamic fields.
+ * @param {string} [options.token] - Authentication token for the endpoint.
+ * @param {Function} [options.extras] - Callback that returns dynamic fields.
  * @returns {{ getBannerData: Function, checkAuth: Function }}
  */
 function createBanner(options = {}) {
-  // Read the git information once, when the banner is created; every call reuses it.
+  // Read Git information once when the banner is created. Every call reuses it.
   const gitInfo = _readGitInfo();
   const staticInfo = _applyEnvOverrides(gitInfo);
   const customEnv = _readCustomEnv();
   const serverStarted = new Date().toISOString();
 
-  // Read these environment variables once, at creation.
+  // Read these environment variables once when the banner is created.
   const deployedAt = process.env.BUILDBANNER_DEPLOYED_AT || null;
   const appName = process.env.BUILDBANNER_APP_NAME || null;
   const environment = process.env.BUILDBANNER_ENVIRONMENT || null;
@@ -183,7 +183,7 @@ function createBanner(options = {}) {
 
   let extrasErrorLogged = false;
 
-  // options.token wins over BUILDBANNER_TOKEN.
+  // options.token takes precedence over BUILDBANNER_TOKEN.
   const token = options.token ?? process.env.BUILDBANNER_TOKEN ?? null;
   let authEnabled = false;
 
@@ -249,7 +249,7 @@ function createBanner(options = {}) {
       }
     }
 
-    // Remove null top-level fields
+    // Remove top-level fields whose value is null, except _buildbanner.
     for (const key of Object.keys(data)) {
       if (data[key] === null && key !== '_buildbanner') {
         delete data[key];
@@ -259,7 +259,7 @@ function createBanner(options = {}) {
     return data;
   }
 
-  /** Check authorization header against configured token. */
+  /** Check the Authorization header against the configured token. */
   function checkAuth(authHeader) {
     if (!authEnabled) {
       return { authorized: true };

@@ -3,8 +3,8 @@
 const TIMEOUT_MS = 3000;
 
 /**
- * Fetch the banner data from the endpoint, with a TIMEOUT_MS timeout.
- * Returns the parsed JSON object, or null on any failure. Never throws.
+ * Fetch the banner data from the endpoint with a timeout of TIMEOUT_MS milliseconds.
+ * Return the parsed JSON object or null on any failure. Never throw an exception.
  */
 export async function fetchBannerData(endpoint, options = {}) {
   const { token, logger } = options;

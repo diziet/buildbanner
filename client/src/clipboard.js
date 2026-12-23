@@ -4,8 +4,8 @@ const COPIED_DISPLAY_MS = 1500;
 
 /**
  * Copy text with the legacy document.execCommand("copy").
- * Inline styles move the temporary textarea off-screen, so under a strict CSP
- * that blocks inline styles the textarea may show for a moment.
+ * Inline styles move the temporary textarea off-screen. If a strict CSP blocks
+ * inline styles, the textarea may appear briefly.
  */
 function _execCommandCopy(text) {
   const textarea = document.createElement("textarea");
@@ -36,7 +36,7 @@ function _flashCopied(element, originalText) {
 /**
  * Attach a click-to-copy handler to a SHA element.
  * A click copies fullSha to the clipboard and shows "Copied!" for 1500 ms.
- * A click with Cmd or Ctrl held is left to the browser.
+ * The browser handles clicks while the user holds Cmd or Ctrl.
  */
 export function attachCopyHandler(shaElement, fullSha, logger) {
   let isCopied = false;

@@ -2,13 +2,13 @@
 
 const STORAGE_KEY = "buildbanner-dismissed";
 
-// Module-level flag, shared by every caller for the life of the page. When storage is
-// blocked, it is the only record of a dismissal.
+// All callers share this module-level flag for the life of the page.
+// If the browser blocks storage, the flag is the only record of a dismissal.
 let dismissedInMemory = false;
 
 /**
- * Return sessionStorage or localStorage for the dismiss mode, or null when there is none or access
- * fails.
+ * Return sessionStorage for "session" or localStorage for "permanent".
+ * Return null if the mode uses no storage or storage access fails.
  */
 function _getStorage(dismiss) {
   try {
@@ -36,7 +36,7 @@ export function isDismissed(config) {
   return dismissedInMemory;
 }
 
-/** Create a dismiss button element, or null if dismiss mode is "none". */
+/** Create a dismiss button element. Return null if the dismiss mode is "none". */
 export function createDismissButton(config, onDismiss) {
   if (!config || config.dismiss === "none") return null;
 

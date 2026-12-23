@@ -1,4 +1,4 @@
-/** BuildBanner Express middleware — serves build info as JSON. */
+/** BuildBanner Express middleware serves build information as JSON. */
 'use strict';
 
 const { createMiddlewareCore } = require('./lib/middleware-common');
@@ -7,9 +7,9 @@ const { createMiddlewareCore } = require('./lib/middleware-common');
  * Create Express middleware that serves BuildBanner JSON.
  * @param {object} [options] - Configuration options.
  * @param {string} [options.path] - URL path to serve (default: /buildbanner.json).
- * @param {string} [options.token] - Auth token for endpoint protection.
- * @param {Function} [options.extras] - Callback returning dynamic fields.
- * @param {Function} [options._createBanner] - Override for testing (do not use in production).
+ * @param {string} [options.token] - Token for authenticating requests to the endpoint.
+ * @param {Function} [options.extras] - Callback that returns dynamic fields.
+ * @param {Function} [options._createBanner] - Override for testing. Do not use in production.
  * @returns {Function} Express middleware (req, res, next).
  */
 function buildBannerMiddleware(options = {}) {
