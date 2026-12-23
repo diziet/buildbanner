@@ -19,10 +19,10 @@ Repository = "https://github.com/diziet/buildbanner"
 Issues = "https://github.com/diziet/buildbanner/issues"
 
 [project.optional-dependencies]
-# The framework packages are imported by tests/test_flask.py, test_django.py and
-# test_fastapi.py; starlette's TestClient needs httpx; pytest-asyncio reads the asyncio_*
+# tests/test_flask.py, test_django.py and test_fastapi.py import the framework packages.
+# Starlette's TestClient requires httpx. pytest-asyncio reads the asyncio_*
 # options below.
-# TODO: the repo pins no Python test dependency versions.
+# TODO: The repository does not pin Python test dependency versions.
 test = [
     "pytest",
     "pytest-asyncio",
@@ -36,7 +36,7 @@ test = [
 asyncio_mode = "strict"
 asyncio_default_fixture_loop_scope = "function"
 filterwarnings = [
-    # TODO: remove once pytest-asyncio drops AbstractEventLoopPolicy usage
+    # TODO: Remove this filter when pytest-asyncio stops using AbstractEventLoopPolicy.
     # https://github.com/pytest-dev/pytest-asyncio/issues/1105
     "ignore:'asyncio.AbstractEventLoopPolicy' is deprecated:DeprecationWarning:pytest_asyncio.plugin",
 ]

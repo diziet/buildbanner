@@ -9,7 +9,7 @@ MIN_RUBY_MINOR=1
 MIN_BUNDLER_MAJOR=2
 MIN_BUNDLER_MINOR=4
 
-# Verify version meets minimum major.minor requirement.
+# Check that the version meets the minimum major.minor requirement.
 check_minimum_version() {
   local version="$1" min_major="$2" min_minor="$3" label="$4"
   local install_hint="${5:-}"
