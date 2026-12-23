@@ -19,7 +19,7 @@ describe("polling module", () => {
     vi.restoreAllMocks();
   });
 
-  it("polls at configured interval", async () => {
+  it("polls at the configured interval", async () => {
     const fetchFn = vi.fn().mockResolvedValue({ sha: "abc1234" });
     const onData = vi.fn();
     const config = { poll: 10 };
@@ -35,7 +35,7 @@ describe("polling module", () => {
     expect(fetchFn).toHaveBeenCalledTimes(2);
   });
 
-  it("successful poll resets interval", async () => {
+  it("a successful poll resets the polling interval", async () => {
     let callCount = 0;
     const fetchFn = vi.fn().mockImplementation(() => {
       callCount++;
@@ -47,42 +47,42 @@ describe("polling module", () => {
 
     startPolling(config, fetchFn, onData, null);
 
-    // First tick at 10s — fails, backs off to 20s
+    // The first poll fails after 10 seconds. The interval increases to 20 seconds.
     await vi.advanceTimersByTimeAsync(10_000);
     expect(fetchFn).toHaveBeenCalledTimes(1);
 
-    // Second tick at 20s — fails, backs off to 40s
+    // The second poll fails 20 seconds later. The interval increases to 40 seconds.
     await vi.advanceTimersByTimeAsync(20_000);
     expect(fetchFn).toHaveBeenCalledTimes(2);
 
-    // Third tick at 40s — succeeds, resets to 10s
+    // The third poll succeeds 40 seconds later. The interval resets to 10 seconds.
     await vi.advanceTimersByTimeAsync(40_000);
     expect(fetchFn).toHaveBeenCalledTimes(3);
     expect(onData).toHaveBeenCalledTimes(1);
 
-    // Fourth tick at 10s (reset interval)
+    // The fourth poll runs 10 seconds later at the reset interval.
     await vi.advanceTimersByTimeAsync(10_000);
     expect(fetchFn).toHaveBeenCalledTimes(4);
   });
 
-  it("failed poll doubles interval", async () => {
+  it("a failed poll doubles the polling interval", async () => {
     const fetchFn = vi.fn().mockResolvedValue(null);
     const onData = vi.fn();
     const config = { poll: 10 };
 
     startPolling(config, fetchFn, onData, null);
 
-    // First tick at 10s
+    // The first poll runs after 10 seconds.
     await vi.advanceTimersByTimeAsync(10_000);
     expect(fetchFn).toHaveBeenCalledTimes(1);
 
-    // Next tick at 20s (doubled)
+    // The interval doubles, so the next poll runs 20 seconds later.
     await vi.advanceTimersByTimeAsync(20_000);
     expect(fetchFn).toHaveBeenCalledTimes(2);
     expect(onData).not.toHaveBeenCalled();
   });
 
-  it("backoff caps at 300 seconds", async () => {
+  it("backoff limits the polling interval to 300 seconds", async () => {
     const fetchFn = vi.fn().mockResolvedValue(null);
     const onData = vi.fn();
     const config = { poll: 100 };
@@ -105,7 +105,7 @@ describe("polling module", () => {
     expect(fetchFn).toHaveBeenCalledTimes(4);
   });
 
-  it("tab hidden pauses polling (no fetches fire)", async () => {
+  it("polling pauses and sends no requests while the tab is hidden", async () => {
     const fetchFn = vi.fn().mockResolvedValue({ sha: "abc1234" });
     const onData = vi.fn();
     const config = { poll: 10 };
@@ -115,12 +115,12 @@ describe("polling module", () => {
     Object.defineProperty(document, "hidden", { value: true, configurable: true });
     document.dispatchEvent(new Event("visibilitychange"));
 
-    // Advance past several intervals
+    // Advance the clock by several polling intervals.
     await vi.advanceTimersByTimeAsync(50_000);
     expect(fetchFn).not.toHaveBeenCalled();
   });
 
-  it("tab visible triggers immediate fetch", async () => {
+  it("polling fetches data immediately when the tab becomes visible", async () => {
     const fetchFn = vi.fn().mockResolvedValue({ sha: "abc1234" });
     const onData = vi.fn();
     const config = { poll: 10 };
@@ -139,7 +139,7 @@ describe("polling module", () => {
     expect(onData).toHaveBeenCalledTimes(1);
   });
 
-  it("tab visible resumes normal interval", async () => {
+  it("polling resumes at the normal interval when the tab becomes visible", async () => {
     const fetchFn = vi.fn().mockResolvedValue({ sha: "abc1234" });
     const onData = vi.fn();
     const config = { poll: 10 };
@@ -155,19 +155,19 @@ describe("polling module", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(fetchFn).toHaveBeenCalledTimes(1);
 
-    // The next poll comes at the normal 10 s.
+    // The next poll runs after the normal interval of 10 s.
     await vi.advanceTimersByTimeAsync(10_000);
     expect(fetchFn).toHaveBeenCalledTimes(2);
   });
 
-  it("backoff not reset by visibility change alone (endpoint still failing)", async () => {
+  it("a visibility change alone does not reset backoff when the endpoint still fails", async () => {
     const fetchFn = vi.fn().mockResolvedValue(null);
     const onData = vi.fn();
     const config = { poll: 10 };
 
     startPolling(config, fetchFn, onData, null);
 
-    // First tick fails, backs off to 20s
+    // The first poll fails, so the interval increases to 20 s.
     await vi.advanceTimersByTimeAsync(10_000);
     expect(fetchFn).toHaveBeenCalledTimes(1);
 
@@ -180,15 +180,15 @@ describe("polling module", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(fetchFn).toHaveBeenCalledTimes(2);
 
-    // The interval stays backed off (40 s after another failure); it is not reset to 10 s.
+    // The second failure increases the interval to 40 s instead of resetting it to 10 s.
     await vi.advanceTimersByTimeAsync(10_000);
-    expect(fetchFn).toHaveBeenCalledTimes(2); // no new fetch at 10s
+    expect(fetchFn).toHaveBeenCalledTimes(2); // No new fetch at 10 s.
 
     await vi.advanceTimersByTimeAsync(30_000);
     expect(fetchFn).toHaveBeenCalledTimes(3); // fires at 40s
   });
 
-  it("stopPolling clears timer", async () => {
+  it("stopPolling clears the timer", async () => {
     const fetchFn = vi.fn().mockResolvedValue({ sha: "abc1234" });
     const onData = vi.fn();
     const config = { poll: 10 };
@@ -200,7 +200,7 @@ describe("polling module", () => {
     expect(fetchFn).not.toHaveBeenCalled();
   });
 
-  it("stopPolling removes visibility listener", async () => {
+  it("stopPolling removes the visibility listener", async () => {
     const fetchFn = vi.fn().mockResolvedValue({ sha: "abc1234" });
     const onData = vi.fn();
     const config = { poll: 10 };
@@ -248,7 +248,7 @@ describe("polling module", () => {
     expect(onData).not.toHaveBeenCalled();
   });
 
-  it("failed poll does not flicker banner (banner DOM remains present)", async () => {
+  it("a failed poll leaves the banner and its content in the DOM without flicker", async () => {
     const banner = document.createElement("div");
     banner.setAttribute("data-testid", "buildbanner");
     banner.textContent = "existing content";
@@ -270,30 +270,30 @@ describe("polling module", () => {
     document.body.removeChild(banner);
   });
 
-  it("consecutive failures increase backoff (N->2N->4N)", async () => {
+  it("consecutive failures double the polling interval from N to 2N to 4N", async () => {
     const fetchFn = vi.fn().mockResolvedValue(null);
     const onData = vi.fn();
     const config = { poll: 5 };
 
     const state = startPolling(config, fetchFn, onData, null);
 
-    // First tick at 5s — fails, interval becomes 10s
+    // The first poll fails after 5 s, so the interval increases to 10 s.
     await vi.advanceTimersByTimeAsync(5_000);
     expect(fetchFn).toHaveBeenCalledTimes(1);
     expect(state.currentInterval).toBe(10);
 
-    // Second tick at 10s — fails, interval becomes 20s
+    // The second poll fails 10 s later, so the interval increases to 20 s.
     await vi.advanceTimersByTimeAsync(10_000);
     expect(fetchFn).toHaveBeenCalledTimes(2);
     expect(state.currentInterval).toBe(20);
 
-    // Third tick at 20s — fails, interval becomes 40s
+    // The third poll fails 20 s later, so the interval increases to 40 s.
     await vi.advanceTimersByTimeAsync(20_000);
     expect(fetchFn).toHaveBeenCalledTimes(3);
     expect(state.currentInterval).toBe(40);
   });
 
-  it("success after backoff resets to original interval", async () => {
+  it("a successful poll after backoff restores the original interval", async () => {
     let callCount = 0;
     const fetchFn = vi.fn().mockImplementation(() => {
       callCount++;
