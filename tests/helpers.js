@@ -1,4 +1,4 @@
-/** Shared test utilities for BuildBanner test suite. */
+/** Shared utilities for BuildBanner tests. */
 import { readFileSync } from "fs";
 import { dirname, resolve } from "path";
 import { fileURLToPath } from "url";
@@ -13,7 +13,7 @@ export function readJson(relativePath) {
   return JSON.parse(readFileSync(resolve(ROOT, relativePath), "utf-8"));
 }
 
-/** Create a configured Ajv instance with format validation. */
+/** Create an Ajv instance that validates formats and reports all errors. */
 export function createAjv() {
   const ajv = new Ajv({ allErrors: true });
   addFormats(ajv);
