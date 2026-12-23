@@ -6,7 +6,7 @@ This example serves a static `buildbanner.json` file with nginx. It needs no bac
 
 - `index.html` — a sample page with the BuildBanner script tag
 - `nginx.conf` — the nginx configuration that serves the static files
-- `Dockerfile` — the container image, with nginx and the entrypoint
+- `Dockerfile` — defines the container image with nginx and the entrypoint
 - `entrypoint.sh` — writes `buildbanner.json` from environment variables when the container starts
 
 ## Usage

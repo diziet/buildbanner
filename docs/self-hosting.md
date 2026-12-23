@@ -57,7 +57,7 @@ Put the file in `public/` or use the asset pipeline:
 
 ## Versioning
 
-Pin a specific version, so the banner changes only when you update it. To update:
+Pin a specific version so the banner changes only when you update it. To update:
 
 1. Download the new version
 2. Replace the file in your static directory
@@ -66,7 +66,7 @@ Pin a specific version, so the banner changes only when you update it. To update
 
 ## CSP Configuration
 
-A self-hosted script needs no external domain in the CSP:
+You do not need to add an external domain to your CSP for a self-hosted script:
 
 ```
 Content-Security-Policy: script-src 'self'; connect-src 'self';

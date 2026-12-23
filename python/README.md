@@ -1,6 +1,6 @@
 # BuildBanner — Python Server Helpers
 
-Server helpers that serve a `/buildbanner.json` endpoint with the git information, deploy metadata and custom fields. They work with Flask, FastAPI, Django and any WSGI app.
+The server helpers serve Git information, deployment metadata and custom fields at `/buildbanner.json`. They work with Flask, FastAPI, Django and any WSGI app.
 
 ## Installation
 
@@ -64,7 +64,7 @@ app = buildbanner_wsgi(your_wsgi_app)
 
 ## Environment Variables
 
-See [shared/env-vars.md](../shared/env-vars.md) for ~~the full list of~~ the supported environment variables. Corrected 2026-09-24: that table omits `BUILDBANNER_PORT`, which these helpers also read (`buildbanner/core.py`). [docs/configuration.md](../docs/configuration.md#server-side-environment-variables) lists every variable.
+See [shared/env-vars.md](../shared/env-vars.md) for ~~the full list of~~ the supported environment variables. Corrected 2026-09-24: the table omits `BUILDBANNER_PORT`. The helpers also read this variable in `buildbanner/core.py`. [docs/configuration.md](../docs/configuration.md#server-side-environment-variables) lists every variable.
 
 ## License
 
