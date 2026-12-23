@@ -1,6 +1,6 @@
 # Shared Contract
 
-The cross-language test fixtures and the JSON Schema that define the BuildBanner response contract. Every server helper (Python, Ruby, Node) must produce the same output for the same input.
+The shared test fixtures and JSON Schema define the BuildBanner response contract. The Python, Ruby, and Node server helpers must produce identical output for identical input.
 
 ## JSON Schema
 
@@ -8,11 +8,11 @@ The cross-language test fixtures and the JSON Schema that define the BuildBanner
 
 - **Required fields**: `sha` (string or null), `branch` (string or null).
 - **Optional fields**: `_buildbanner`, `sha_full`, `commit_date`, `repo_url`, `server_started`, `deployed_at`, `environment`, `port`, `app_name`, `tests`, `build`, `custom`.
-- `additionalProperties: false` — unknown fields are rejected.
+- `additionalProperties: false` rejects unknown fields.
 
 ## Test Fixtures
 
-`test_fixtures.json` — input and output pairs that the test suites of all three languages load.
+`test_fixtures.json` contains the input and output pairs that all three language test suites load.
 
 ### Sections
 
@@ -66,8 +66,8 @@ Each environment variable that matches `BUILDBANNER_CUSTOM_*` becomes an entry i
 
 1. Strip the `BUILDBANNER_CUSTOM_` prefix.
 2. Lowercase the remaining suffix.
-3. Use it as the key in `custom`.
+3. Use the lowercase suffix as the key in `custom`.
 
 Example: `BUILDBANNER_CUSTOM_MODEL=gpt4` produces `"custom": { "model": "gpt4" }`.
 
-The `custom` values from the `extras` callback are merged with the ones from environment variables. When both set the same key, the `extras` value wins.
+The server helpers merge `custom` values from the `extras` callback with values from environment variables. If both sources set the same key, the helpers use the `extras` value.
