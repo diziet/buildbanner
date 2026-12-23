@@ -22,7 +22,7 @@ STAGES_PATTERN = re.compile(r'^stages="([^"]*)"', re.MULTILINE)
 # Only the indented docs-only list matches.
 DOCS_ONLY_STAGES_PATTERN = re.compile(r'^[ \t]+stages="([^"]*)"', re.MULTILINE)
 GATE_SCRIPT = "scripts/gate.sh"
-# Targets that are the roots of the wiring and therefore need no caller.
+# These targets need no caller because they are entry points.
 WIRING_ROOTS = frozenset({"gate"})
 # A .md-only change can fail these stages, so the docs-only list must run them.
 DOC_STAGES: frozenset[str] = frozenset(
@@ -64,7 +64,7 @@ def docs_only_stages(gate_text: str) -> list[str] | None:
 
 
 def check_blocking_targets_wired(root: Path) -> list[str]:
-    """(c) `gate` runs gate.sh and every Blocking-gate target is in its stage list."""
+    """(c) Check that `gate` runs gate.sh and its stage list includes every Blocking-gate target except the entry points."""
     makefile = root / "Makefile"
     if not makefile.is_file():
         return ["Makefile missing"]
