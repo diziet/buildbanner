@@ -1,4 +1,4 @@
-"""Shared test helpers and fixtures for buildbanner tests."""
+"""Shared helpers and fixtures for buildbanner tests."""
 
 import os
 import sys
@@ -65,13 +65,13 @@ def header_to_meta_key(header_name: str) -> str:
 
 
 def reload_adapter(module_name, attr_name, **env_overrides):
-    """Reload buildbanner.core and one adapter module, and return one attribute of the adapter."""
+    """Reload buildbanner.core and one adapter module, then return the requested adapter attribute."""
     mods = reload_modules('buildbanner.core', module_name, **env_overrides)
     return mods[module_name].__dict__[attr_name]
 
 
 def reload_modules(*module_names, **env_overrides):
-    """Reload buildbanner modules with fresh state and clean env."""
+    """Reload buildbanner modules with fresh state and a clean environment."""
     for mod_name in list(sys.modules):
         if mod_name.startswith('buildbanner'):
             del sys.modules[mod_name]
