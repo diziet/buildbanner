@@ -28,8 +28,8 @@ export const DEFAULT_CONFIG = Object.freeze({
 });
 
 /**
- * Parse "true", "1", "yes" or "" as true and "false", "0" or "no" as false; anything else gives
- * defaultValue.
+ * Parse "true", "1", "yes" or "" as true and "false", "0" or "no" as false.
+ * Return defaultValue for any other input.
  */
 function _parseBool(value, defaultValue) {
   if (value == null) return defaultValue;
@@ -39,7 +39,7 @@ function _parseBool(value, defaultValue) {
   return defaultValue;
 }
 
-/** Parse an integer, returning defaultValue when value is missing or non-numeric. */
+/** Parse an integer. Return defaultValue if value is missing or non-numeric. */
 function _parseIntOrDefault(value, defaultValue) {
   if (value == null) return defaultValue;
   const parsed = parseInt(value, 10);
@@ -53,13 +53,13 @@ function _parseHeight(value) {
   return Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, parsed));
 }
 
-/** Parse the poll interval in whole seconds; a negative value gives the default. */
+/** Parse the poll interval in whole seconds. Return the default if the interval is negative. */
 function _parsePoll(value) {
   const parsed = _parseIntOrDefault(value, DEFAULT_CONFIG.poll);
   return parsed < 0 ? DEFAULT_CONFIG.poll : parsed;
 }
 
-/** Split a comma-separated list and trim each entry; an empty value gives null. */
+/** Split a comma-separated list and trim each entry. Return null if the input is empty. */
 function _parseEnvHide(value) {
   if (value == null) return null;
   const trimmed = String(value).trim();
@@ -67,7 +67,7 @@ function _parseEnvHide(value) {
   return trimmed.split(",").map((s) => s.trim()).filter(Boolean);
 }
 
-/** Validate a string against allowed values, returning default if invalid. */
+/** Check the string against the allowed values. Return defaultValue if the string is invalid. */
 function _validateEnum(value, allowed, defaultValue) {
   if (value == null) return defaultValue;
   const lower = String(value).toLowerCase().trim();
@@ -124,8 +124,8 @@ function _validateConfig(config) {
 }
 
 /**
- * Merge the data-attribute config with init() options; an init() option wins, and unknown keys are
- * ignored.
+ * Merge the configuration from data attributes with init() options.
+ * init() options override data attributes. Ignore unknown keys.
  */
 export function resolveConfig(dataAttrs, programmaticOpts) {
   const base = { ...DEFAULT_CONFIG, ...dataAttrs };
