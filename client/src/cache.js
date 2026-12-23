@@ -21,8 +21,8 @@ function _isStorageAvailable() {
 }
 
 /**
- * True when the entry is for this endpoint, has the expected fields, and is at most
- * CACHE_MAX_AGE_MS old. A timestamp in the future also makes it invalid.
+ * Return true if the entry matches this endpoint, has the expected fields and is at most
+ * CACHE_MAX_AGE_MS old. Reject entries with a future timestamp.
  */
 function _isValidCache(entry, endpoint) {
   if (!entry || typeof entry !== "object") return false;
@@ -38,8 +38,8 @@ function _isValidCache(entry, endpoint) {
 }
 
 /**
- * Read cached banner data from localStorage.
- * Returns the cache entry if valid, null otherwise.
+ * Read the endpoint's cached banner data from localStorage.
+ * Return the entry if it is valid. Otherwise, return null.
  */
 export function readCache(endpoint) {
   if (!_isStorageAvailable()) return null;
@@ -58,16 +58,16 @@ export function readCache(endpoint) {
 }
 
 /**
- * Check if a valid (non-expired) cache entry exists for the endpoint.
- * Used at script parse time to decide whether to render immediately.
+ * Check whether the endpoint has a valid, unexpired cache entry.
+ * The client checks at script parse time to determine whether to render immediately.
  */
 export function hasCacheEntry(endpoint) {
   return readCache(endpoint) !== null;
 }
 
 /**
- * Write banner data to localStorage cache.
- * Silently fails if localStorage is unavailable.
+ * Write banner data to the localStorage cache.
+ * If localStorage is unavailable, skip the write silently.
  */
 export function writeCache(endpoint, data, theme) {
   if (!_isStorageAvailable()) return;
