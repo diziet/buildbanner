@@ -26,13 +26,13 @@ describe("DOM module", () => {
       expect(host.getAttribute("data-testid")).toBe("buildbanner");
     });
 
-    it("attaches shadow root", () => {
+    it("attaches an open shadow root", () => {
       const { shadowRoot } = createBannerHost();
       expect(shadowRoot).not.toBeNull();
       expect(shadowRoot.mode).toBe("open");
     });
 
-    it("wrapper has all: initial style", () => {
+    it("the wrapper uses the style all: initial", () => {
       const { shadowRoot } = createBannerHost();
       const style = shadowRoot.querySelector("style");
       expect(style.textContent).toContain("all: initial");
@@ -98,18 +98,18 @@ describe("DOM module", () => {
       expect(style.textContent).toContain("monospace");
     });
 
-    it("no <style> tag injected into document <head> in Shadow DOM path", () => {
+    it("does not add a <style> tag to the document <head> when using Shadow DOM", () => {
       createBannerHost();
       const headStyles = document.head.querySelectorAll("style");
       expect(headStyles.length).toBe(0);
     });
 
-    it("fallbackStyle is null in Shadow DOM path", () => {
+    it("fallbackStyle is null when createBannerHost uses Shadow DOM", () => {
       const { fallbackStyle } = createBannerHost();
       expect(fallbackStyle).toBeNull();
     });
 
-    it("host is first child of <body> for position top", () => {
+    it("the host is the first child of <body> when position is top", () => {
       const existing = document.createElement("div");
       document.body.appendChild(existing);
 
@@ -117,7 +117,7 @@ describe("DOM module", () => {
       expect(document.body.firstChild).toBe(host);
     });
 
-    it("host is last child of <body> for position bottom", () => {
+    it("the host is the last child of <body> when position is bottom", () => {
       const existing = document.createElement("div");
       document.body.appendChild(existing);
 
@@ -125,7 +125,7 @@ describe("DOM module", () => {
       expect(document.body.lastChild).toBe(host);
     });
 
-    it("fallback mode creates div with correct classes when attachShadow is unavailable", () => {
+    it("creates a div with the fallback classes when attachShadow is unavailable", () => {
       const origAttachShadow = HTMLElement.prototype.attachShadow;
       HTMLElement.prototype.attachShadow = undefined;
 
@@ -169,7 +169,7 @@ describe("DOM module", () => {
   });
 
   describe("destroyBannerHost", () => {
-    it("removes element from DOM", () => {
+    it("removes the banner host from the DOM", () => {
       const { host } = createBannerHost();
       expect(document.body.contains(host)).toBe(true);
 
@@ -177,7 +177,7 @@ describe("DOM module", () => {
       expect(document.body.contains(host)).toBe(false);
     });
 
-    it("removes fallback style from document head on destroy", () => {
+    it("removes the fallback style from the document head when the banner host is destroyed", () => {
       const origAttachShadow = HTMLElement.prototype.attachShadow;
       HTMLElement.prototype.attachShadow = undefined;
 

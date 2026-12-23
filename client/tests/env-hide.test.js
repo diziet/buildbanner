@@ -1,15 +1,15 @@
-/** Tests for env-hide module. */
+/** Tests for the env-hide module. */
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { shouldHide } from "../src/env-hide.js";
 import { mockResponse } from "./helpers.js";
 
 describe("shouldHide", () => {
-  it("returns true when environment matches an entry in the list", () => {
+  it("returns true when the environment matches an entry in the list", () => {
     expect(shouldHide(["production"], "production")).toBe(true);
   });
 
-  it("returns false when environment does not match any entry", () => {
+  it("returns false when the environment does not match any entry", () => {
     expect(shouldHide(["production"], "staging")).toBe(false);
   });
 
@@ -19,18 +19,18 @@ describe("shouldHide", () => {
     expect(shouldHide(["PRODUCTION"], "production")).toBe(true);
   });
 
-  it("checks multiple environments in the list", () => {
+  it("returns true for each listed environment and false for an unlisted environment", () => {
     const list = ["production", "staging"];
     expect(shouldHide(list, "production")).toBe(true);
     expect(shouldHide(list, "staging")).toBe(true);
     expect(shouldHide(list, "development")).toBe(false);
   });
 
-  it("returns false when environment is not in response (undefined)", () => {
+  it("returns false when the environment in the response is undefined", () => {
     expect(shouldHide(["production"], undefined)).toBe(false);
   });
 
-  it("returns false when environment is not in response (null)", () => {
+  it("returns false when the environment in the response is null", () => {
     expect(shouldHide(["production"], null)).toBe(false);
   });
 
@@ -42,7 +42,7 @@ describe("shouldHide", () => {
     expect(shouldHide([], "production")).toBe(false);
   });
 
-  it("returns false when envHideList is a plain string instead of array", () => {
+  it("returns false when envHideList is a plain string instead of an array", () => {
     expect(shouldHide("production", "production")).toBe(false);
   });
 });
@@ -75,7 +75,7 @@ describe("env-hide integration", () => {
     document.body.innerHTML = "";
   });
 
-  it("hides banner when env-hide matches response environment", async () => {
+  it("hides the banner when the response environment matches an entry in env-hide", async () => {
     vi.spyOn(console, "debug").mockImplementation(() => {});
     const payload = { sha: "a1b2c3d", branch: "main", environment: "production" };
     mockFetch.mockResolvedValue(mockResponse(payload));
@@ -89,7 +89,7 @@ describe("env-hide integration", () => {
     expect(host).toBeNull();
   });
 
-  it("shows banner when env-hide does not match response environment", async () => {
+  it("shows the banner when the response environment matches no entry in env-hide", async () => {
     const payload = { sha: "a1b2c3d", branch: "main", environment: "staging" };
     mockFetch.mockResolvedValue(mockResponse(payload));
 
@@ -102,7 +102,7 @@ describe("env-hide integration", () => {
     expect(host).not.toBeNull();
   });
 
-  it("shows banner when no envHide configured", async () => {
+  it("shows the banner when envHide is not configured", async () => {
     const payload = { sha: "a1b2c3d", branch: "main", environment: "production" };
     mockFetch.mockResolvedValue(mockResponse(payload));
 
@@ -112,7 +112,7 @@ describe("env-hide integration", () => {
     expect(host).not.toBeNull();
   });
 
-  it("logs debug message when banner is hidden by env-hide", async () => {
+  it("logs a debug message when env-hide hides the banner", async () => {
     const debugSpy = vi.spyOn(console, "debug").mockImplementation(() => {});
     const payload = { sha: "a1b2c3d", branch: "main", environment: "production" };
     mockFetch.mockResolvedValue(mockResponse(payload));
@@ -128,7 +128,7 @@ describe("env-hide integration", () => {
     debugSpy.mockRestore();
   });
 
-  it("logs debug message when envHide configured but environment missing from response", async () => {
+  it("logs a debug message when envHide is configured but the response lacks environment", async () => {
     const debugSpy = vi.spyOn(console, "debug").mockImplementation(() => {});
     const payload = { sha: "a1b2c3d", branch: "main" };
     mockFetch.mockResolvedValue(mockResponse(payload));
