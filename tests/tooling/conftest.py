@@ -1,4 +1,4 @@
-"""Fixtures for the repo-tooling tests: throwaway git repos with the hooks installed."""
+"""Fixtures for repo tooling tests create temporary Git repositories with the hooks installed."""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ if str(SCRIPTS_DIR) not in sys.path:
 
 @dataclass
 class GitFixture:
-    """A bare origin, a clone with the repo's hooks, and a hook-less second clone."""
+    """A bare origin, a clone with the repo's hooks and a second clone without hooks."""
 
     origin: Path
     clone: Path
@@ -70,7 +70,7 @@ class GitFixture:
         return self.head(cwd=cwd)
 
     def push_from_other(self, branch: str, message: str) -> str:
-        """Commit on `branch` in the hook-less clone and push it to origin."""
+        """Commit on `branch` in the clone without hooks and push the commit to origin."""
         self.git("fetch", "-q", "origin", cwd=self.other)
         if self.git(
             "show-ref",
@@ -109,9 +109,9 @@ def _isolated_git_env(tmp_path: Path) -> dict[str, str]:
 def install_tooling(clone: Path) -> None:
     """Link the hooks and copy the guard library, sync script and Makefile into a clone.
 
-    The hooks are symlinks to this repo's hook files, so no fixture creates a new
-    executable for macOS to scan (see FAKE_GH). A hook locates scripts/guard_main.sh
-    from the path git runs it by, which is inside the clone.
+    Symlinks to this repo's hooks avoid creating new executables for macOS to scan
+    (see FAKE_GH). Git runs each hook using the symlink path inside the clone.
+    The hook uses that path to find scripts/guard_main.sh.
     """
     hooks = clone / ".githooks"
     hooks.mkdir()
@@ -126,7 +126,7 @@ def install_tooling(clone: Path) -> None:
 
 @pytest.fixture(scope="session")
 def fake_gh_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """A directory whose only file is the FAKE_GH stub, created once per session."""
+    """Create a directory once per session with the FAKE_GH stub as its only file."""
     bin_dir = tmp_path_factory.mktemp("fake-gh")
     gh = bin_dir / "gh"
     gh.write_text(FAKE_GH)
@@ -145,7 +145,7 @@ def isolated_git_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture
 def git_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> GitFixture:
-    """Bare origin + clone (hooks on, main pushed) + hook-less second clone."""
+    """Create a bare origin and two clones. Enable hooks in the first clone and push main to origin. Leave the second clone without hooks."""
     env = _isolated_git_env(tmp_path)
     for key, value in env.items():
         monkeypatch.setenv(key, value)
