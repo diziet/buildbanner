@@ -1,39 +1,39 @@
-/** Tests for SHA color derivation module. */
+/** Tests for the SHA color derivation module. */
 import { describe, it, expect } from "vitest";
 import { getShaColor } from "../src/sha-color.js";
 
 describe("getShaColor", () => {
-  it("returns null for null sha", () => {
+  it("returns null when sha is null", () => {
     expect(getShaColor(null)).toBe(null);
   });
 
-  it("returns null for undefined sha", () => {
+  it("returns null when sha is undefined", () => {
     expect(getShaColor(undefined)).toBe(null);
   });
 
-  it("returns null for empty string", () => {
+  it("returns null for an empty string", () => {
     expect(getShaColor("")).toBe(null);
   });
 
-  it("returns null for sha shorter than 6 characters", () => {
+  it("returns null when sha is shorter than 6 characters", () => {
     expect(getShaColor("a1b2c")).toBe(null);
   });
 
-  it("returns null for non-hex characters in first 6", () => {
+  it("returns null when any of the first 6 characters of sha is not a hex digit", () => {
     expect(getShaColor("zzzzzz1234")).toBe(null);
   });
 
-  it("returns a hex color string for valid sha", () => {
+  it("returns a hex color string for a valid sha", () => {
     const color = getShaColor("a1b2c3def0123456789");
     expect(color).toMatch(/^#[0-9a-f]{6}$/);
   });
 
-  it("uses first 6 chars of sha as base color", () => {
+  it("uses the first 6 characters of sha as the base color", () => {
     const color = getShaColor("ffffff");
     expect(color).toMatch(/^#[0-9a-f]{6}$/);
   });
 
-  it("returns same color for same sha prefix", () => {
+  it("returns the same color for the same sha prefix", () => {
     const a = getShaColor("a1b2c3000000");
     const b = getShaColor("a1b2c3ffffff");
     expect(a).toBe(b);
@@ -45,28 +45,28 @@ describe("getShaColor", () => {
     expect(a).not.toBe(b);
   });
 
-  it("dark theme adjusts dark colors to be lighter", () => {
-    // 000000 is black: it is lightened, but not to white.
+  it("lightens dark colors for the dark theme", () => {
+    // getShaColor lightens black (000000) without turning it white.
     const color = getShaColor("000000abcdef", "dark");
     expect(color).not.toBe("#000000");
     expect(color).not.toBe("#ffffff");
     expect(color).toMatch(/^#[0-9a-f]{6}$/);
   });
 
-  it("light theme adjusts light colors to be darker", () => {
-    // ffffff is white: it is darkened for the light theme.
+  it("darkens light colors for the light theme", () => {
+    // getShaColor darkens white (ffffff) for the light theme.
     const color = getShaColor("ffffffabcdef", "light");
     expect(color).not.toBe("#ffffff");
     expect(color).toMatch(/^#[0-9a-f]{6}$/);
   });
 
-  it("dark theme passes through already-light colors", () => {
+  it("leaves light colors unchanged for the dark theme", () => {
     // cccccc has a high luminance, so the dark theme keeps it unchanged.
     const color = getShaColor("cccccc", "dark");
     expect(color).toBe("#cccccc");
   });
 
-  it("light theme passes through already-dark colors", () => {
+  it("light theme leaves dark colors unchanged", () => {
     // 222222 has a low luminance, so the light theme keeps it unchanged.
     const color = getShaColor("222222", "light");
     expect(color).toBe("#222222");
@@ -82,7 +82,7 @@ describe("getShaColor", () => {
     expect(color).toMatch(/^#[0-9a-f]{6}$/);
   });
 
-  it("defaults to dark theme when theme not specified", () => {
+  it("defaults to the dark theme when no theme is specified", () => {
     const a = getShaColor("a1b2c3");
     const b = getShaColor("a1b2c3", "dark");
     expect(a).toBe(b);

@@ -33,7 +33,7 @@ describe("BuildBanner main", () => {
     document.body.innerHTML = "";
   });
 
-  it("manual init() renders banner with sha and branch segments", async () => {
+  it("calling init() manually renders the banner with sha and branch segments", async () => {
     const payload = { sha: "a1b2c3d", branch: "main" };
     mockFetch.mockResolvedValue(mockResponse(payload));
 
@@ -49,7 +49,7 @@ describe("BuildBanner main", () => {
     expect(branchSegment.textContent).toBe("main");
   });
 
-  it("auto-init on DOMContentLoaded renders banner with segments", async () => {
+  it("automatic initialization on DOMContentLoaded renders the banner with segments", async () => {
     vi.resetModules();
 
     const payload = { sha: "abc1234", branch: "develop" };
@@ -112,7 +112,7 @@ describe("BuildBanner main", () => {
     });
   });
 
-  it("singleton guard blocks second init with console.debug message", async () => {
+  it("the singleton guard blocks a second init() call and logs a message with console.debug", async () => {
     const debugSpy = vi.spyOn(console, "debug").mockImplementation(() => {});
     mockFetch.mockResolvedValue(mockResponse({ sha: "abc", branch: "main" }));
 
@@ -125,7 +125,7 @@ describe("BuildBanner main", () => {
     debugSpy.mockRestore();
   });
 
-  it("concurrent init() calls are blocked by pending guard", async () => {
+  it("the pending guard blocks additional init() calls while the first call is pending", async () => {
     let resolveFirst;
     mockFetch.mockImplementationOnce(() => {
       return new Promise((resolve) => {
@@ -147,7 +147,7 @@ describe("BuildBanner main", () => {
     debugSpy.mockRestore();
   });
 
-  it("destroy() removes banner DOM", async () => {
+  it("destroy() removes the banner from the DOM", async () => {
     mockFetch.mockResolvedValue(mockResponse({ sha: "abc", branch: "main" }));
 
     await BuildBanner.init({ endpoint: "/test.json" });
@@ -157,7 +157,7 @@ describe("BuildBanner main", () => {
     expect(document.querySelector("[data-testid='buildbanner']")).toBeNull();
   });
 
-  it("isVisible() returns true when rendered and false after destroy", async () => {
+  it("isVisible() returns true when the banner is rendered and false after destroy()", async () => {
     mockFetch.mockResolvedValue(mockResponse({ sha: "abc", branch: "main" }));
 
     await BuildBanner.init({ endpoint: "/test.json" });
@@ -167,7 +167,7 @@ describe("BuildBanner main", () => {
     expect(BuildBanner.isVisible()).toBe(false);
   });
 
-  it("placeholder bar exists in DOM before fetch resolves", async () => {
+  it("the placeholder bar appears in the DOM before the fetch resolves", async () => {
     let resolveFetch;
     mockFetch.mockImplementation(() => new Promise((resolve) => {
       resolveFetch = resolve;
@@ -197,7 +197,7 @@ describe("BuildBanner main", () => {
     expect(shadow.querySelector("[data-segment='sha']").textContent).toBe("abc1234");
   });
 
-  it("non-200 endpoint removes placeholder and produces no banner", async () => {
+  it("init() removes the placeholder and shows no banner when the endpoint returns a non-200 status", async () => {
     vi.spyOn(console, "debug").mockImplementation(() => {});
     mockFetch.mockResolvedValue(mockResponse(null, { status: 500 }));
 
@@ -207,7 +207,7 @@ describe("BuildBanner main", () => {
     expect(host).toBeNull();
   });
 
-  it("timeout removes placeholder and produces no banner", async () => {
+  it("init() removes the placeholder and shows no banner when the request times out", async () => {
     vi.spyOn(console, "debug").mockImplementation(() => {});
     vi.useFakeTimers();
     mockFetch.mockImplementation((_url, opts) => {
@@ -237,7 +237,7 @@ describe("BuildBanner main", () => {
     expect(window.__buildBannerInstance).toBeUndefined();
   });
 
-  it("re-init after destroy creates a new banner", async () => {
+  it("calling init() again after destroy() creates a new banner", async () => {
     mockFetch.mockResolvedValue(mockResponse({ sha: "abc", branch: "main" }));
 
     await BuildBanner.init({ endpoint: "/test.json" });
@@ -256,10 +256,10 @@ describe("BuildBanner main", () => {
   });
 });
 
-describe("BuildBanner parse-time cache rendering", () => {
+describe("BuildBanner rendering from the cache at parse time", () => {
   let mockFetch;
 
-  /** Override document.readyState to a given value. */
+  /** Override document.readyState with the given value. */
   function setReadyState(value) {
     Object.defineProperty(document, "readyState", {
       value, writable: true, configurable: true,
@@ -276,7 +276,7 @@ describe("BuildBanner parse-time cache rendering", () => {
     return script;
   }
 
-  /** Assert no banner exists, dispatch DOMContentLoaded, then wait for banner. */
+  /** Assert that no banner exists, dispatch DOMContentLoaded, then wait for the banner to appear. */
   async function expectBannerAfterDOMContentLoaded() {
     expect(document.querySelector("[data-testid='buildbanner']")).toBeNull();
     document.dispatchEvent(new Event("DOMContentLoaded"));
@@ -305,7 +305,7 @@ describe("BuildBanner parse-time cache rendering", () => {
     setReadyState("complete");
   });
 
-  it("warm cache + body available: renders synchronously at parse time", async () => {
+  it("BuildBanner renders synchronously at parse time when cached data and document.body are available", async () => {
     vi.resetModules();
     const endpoint = "/buildbanner.json";
     const cachedData = { sha: "cached1", branch: "main" };
@@ -327,14 +327,14 @@ describe("BuildBanner parse-time cache rendering", () => {
     });
   });
 
-  it("warm cache + no body: falls back to DOMContentLoaded", async () => {
+  it("BuildBanner waits for DOMContentLoaded when cached data is available but document.body is missing", async () => {
     vi.resetModules();
     const endpoint = "/buildbanner.json";
     writeCache(endpoint, { sha: "abc", branch: "main" }, "system");
     mockFetch.mockResolvedValue(mockResponse({ sha: "abc", branch: "main" }));
     createBannerScript(endpoint, { cache: true });
 
-    // Simulate no body
+    // Simulate a document without a body.
     const originalBody = document.body;
     Object.defineProperty(document, "body", {
       value: null,
@@ -345,7 +345,7 @@ describe("BuildBanner parse-time cache rendering", () => {
     setReadyState("loading");
     await import("../src/main.js");
 
-    // Restore body and fire DOMContentLoaded
+    // Restore document.body and dispatch DOMContentLoaded.
     Object.defineProperty(document, "body", {
       value: originalBody,
       writable: true,
@@ -355,7 +355,7 @@ describe("BuildBanner parse-time cache rendering", () => {
     await expectBannerAfterDOMContentLoaded();
   });
 
-  it("no cache: falls back to DOMContentLoaded", async () => {
+  it("BuildBanner waits for DOMContentLoaded when no cached data is available", async () => {
     vi.resetModules();
     mockFetch.mockResolvedValue(mockResponse({ sha: "abc", branch: "main" }));
     createBannerScript("/buildbanner.json");
@@ -366,7 +366,7 @@ describe("BuildBanner parse-time cache rendering", () => {
     await expectBannerAfterDOMContentLoaded();
   });
 
-  it("data-cache='false': falls back to DOMContentLoaded", async () => {
+  it("BuildBanner waits for DOMContentLoaded when data-cache='false'", async () => {
     vi.resetModules();
     const endpoint = "/buildbanner.json";
     writeCache(endpoint, { sha: "abc", branch: "main" }, "system");
@@ -379,7 +379,7 @@ describe("BuildBanner parse-time cache rendering", () => {
     await expectBannerAfterDOMContentLoaded();
   });
 
-  it("warm cache: background refresh updates banner if data changed", async () => {
+  it("the background refresh updates the banner when the fetched data differs from the cached data", async () => {
     vi.resetModules();
     const endpoint = "/buildbanner.json";
     const cachedData = { sha: "old1234", branch: "main" };

@@ -29,7 +29,7 @@ function relativeLuminance({ r, g, b }) {
   return 0.2126 * rs + 0.7152 * gs + 0.0722 * bs;
 }
 
-/** Compute contrast ratio between two hex colors. */
+/** Compute the contrast ratio between two hex colors. */
 function contrastRatio(hex1, hex2) {
   const l1 = relativeLuminance(hexToRgb(hex1));
   const l2 = relativeLuminance(hexToRgb(hex2));
@@ -66,18 +66,18 @@ describe("theme module", () => {
       expect(css).toContain(LIGHT_FG);
     });
 
-    it("auto theme includes prefers-color-scheme media query", () => {
+    it("auto theme includes the prefers-color-scheme media query", () => {
       const css = getThemeStyles("auto");
       expect(css).toContain("prefers-color-scheme");
     });
 
-    it("auto theme includes both dark and light colors", () => {
+    it("auto theme includes both dark and light background colors", () => {
       const css = getThemeStyles("auto");
       expect(css).toContain(DARK_BG);
       expect(css).toContain(LIGHT_BG);
     });
 
-    it("default theme is dark", () => {
+    it("uses the dark theme when the theme is unknown", () => {
       const defaultCss = getThemeStyles("unknown");
       expect(defaultCss).toContain(DARK_BG);
       expect(defaultCss).not.toContain("prefers-color-scheme");
@@ -120,7 +120,7 @@ describe("theme module", () => {
       expect(css).not.toContain("prefers-color-scheme");
     });
 
-    it("auto falls back to prefers-color-scheme when data-theme absent", () => {
+    it("auto falls back to prefers-color-scheme when data-theme is absent", () => {
       const css = getThemeStyles("auto");
       expect(css).toContain("prefers-color-scheme");
     });
@@ -133,12 +133,12 @@ describe("theme module", () => {
   });
 
   describe("WCAG contrast ratios", () => {
-    it("dark theme meets WCAG AA 4.5:1 contrast ratio", () => {
+    it("dark theme meets the WCAG AA minimum contrast ratio of 4.5:1", () => {
       const ratio = contrastRatio(DARK_BG, DARK_FG);
       expect(ratio).toBeGreaterThanOrEqual(4.5);
     });
 
-    it("light theme meets WCAG AA 4.5:1 contrast ratio", () => {
+    it("light theme meets the WCAG AA minimum contrast ratio of 4.5:1", () => {
       const ratio = contrastRatio(LIGHT_BG, LIGHT_FG);
       expect(ratio).toBeGreaterThanOrEqual(4.5);
     });
@@ -172,7 +172,7 @@ describe("theme module", () => {
       destroyBannerHost(host);
     });
 
-    it("default config uses dark theme", () => {
+    it("uses the dark theme when the configuration is empty", () => {
       const { shadowRoot, host } = createBannerHost({});
       const style = shadowRoot.querySelector("style");
       expect(style).not.toBeNull();

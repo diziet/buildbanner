@@ -1,4 +1,4 @@
-/** Tests for dismiss functionality. */
+/** Tests for banner dismissal. */
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mockResponse } from "./helpers.js";
@@ -39,7 +39,7 @@ describe("dismiss module", () => {
     expect(localStorage.getItem("buildbanner-dismissed")).toBe("1");
   });
 
-  it("isDismissed returns true after session dismiss", () => {
+  it("isDismissed returns true after the user dismisses the banner in session mode", () => {
     const config = { dismiss: "session" };
     expect(isDismissed(config)).toBe(false);
     const btn = createDismissButton(config, vi.fn());
@@ -47,7 +47,7 @@ describe("dismiss module", () => {
     expect(isDismissed(config)).toBe(true);
   });
 
-  it("isDismissed returns true after permanent dismiss", () => {
+  it("isDismissed returns true after the user dismisses the banner in permanent mode", () => {
     const config = { dismiss: "permanent" };
     expect(isDismissed(config)).toBe(false);
     const btn = createDismissButton(config, vi.fn());
@@ -55,7 +55,7 @@ describe("dismiss module", () => {
     expect(isDismissed(config)).toBe(true);
   });
 
-  it("dismiss mode 'none' returns null button", () => {
+  it("createDismissButton returns null when dismiss is 'none'", () => {
     const config = { dismiss: "none" };
     const btn = createDismissButton(config, vi.fn());
     expect(btn).toBeNull();
@@ -74,10 +74,10 @@ describe("dismiss module", () => {
     document.body.appendChild(btn);
 
     const event = new KeyboardEvent("keydown", { key, bubbles: true });
-    // Browsers turn Enter or Space on a native <button> into a click; jsdom does not,
-    // so this keydown fires no click.
+    // Browsers trigger a click when the user presses Enter or Space on a native <button>.
+    // In jsdom, this keydown event does not trigger a click.
     btn.dispatchEvent(event);
-    // The direct click checks the handler instead.
+    // Call click() directly to test the handler.
     btn.click();
 
     expect(onDismiss).toHaveBeenCalled();
@@ -91,7 +91,7 @@ describe("dismiss module", () => {
     expect(btn.className).toBe("bb-dismiss");
   });
 
-  it("storage blocked - dismiss sets in-memory flag and isDismissed returns true", () => {
+  it("when storage is blocked, dismissing the banner sets an in-memory flag and isDismissed returns true", () => {
     const config = { dismiss: "session" };
 
     vi.spyOn(sessionStorage, "setItem").mockImplementation(() => {
@@ -108,7 +108,7 @@ describe("dismiss module", () => {
     expect(isDismissed(config)).toBe(true);
   });
 
-  it("storage blocked - dismiss still calls onDismiss callback", () => {
+  it("dismissing the banner calls onDismiss even when storage is blocked", () => {
     const config = { dismiss: "session" };
     vi.spyOn(sessionStorage, "setItem").mockImplementation(() => {
       throw new DOMException("blocked");
@@ -121,7 +121,7 @@ describe("dismiss module", () => {
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
-  it("onDismiss callback is invoked and removes banner", () => {
+  it("dismissing the banner calls onDismiss, which removes the banner", () => {
     const config = { dismiss: "session" };
     const host = document.createElement("div");
     host.setAttribute("data-testid", "buildbanner");

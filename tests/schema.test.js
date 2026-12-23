@@ -1,4 +1,4 @@
-/** Tests for shared JSON Schema and test fixtures. */
+/** Tests for the shared JSON Schema and test fixtures. */
 import { describe, it, expect } from "vitest";
 import { readJson, createAjv } from "./helpers.js";
 
@@ -12,7 +12,7 @@ function createValidator() {
   return createAjv().compile(schema);
 }
 
-/** Assert a field accepts an integer but rejects floats and strings. */
+/** Assert that a field accepts an integer but rejects floats and strings. */
 function assertIntegerOnly(buildPayload, validValue) {
   const validate = createValidator();
   expect(validate({ ...BASE_PAYLOAD, ...buildPayload(validValue) })).toBe(true);
@@ -39,7 +39,7 @@ describe("shared/schema.json", () => {
     expect(valid).toBe(true);
   });
 
-  describe("valid_responses fixtures validate against schema", () => {
+  describe("valid_responses fixtures match the schema", () => {
     const validate = createValidator();
 
     for (const fixture of fixtures.valid_responses) {
@@ -62,7 +62,7 @@ describe("shared/schema.json", () => {
     expect(validate({ sha: "", branch: "main" })).toBe(false);
   });
 
-  it("rejects a response with non-string custom value", () => {
+  it("rejects a response when a value in custom is not a string", () => {
     const validate = createValidator();
     const result = validate({
       ...BASE_PAYLOAD,
@@ -71,11 +71,11 @@ describe("shared/schema.json", () => {
     expect(result).toBe(false);
   });
 
-  it("accepts _buildbanner.version as integer only", () => {
+  it("accepts only integers for _buildbanner.version", () => {
     assertIntegerOnly((v) => ({ _buildbanner: { version: v } }), 1);
   });
 
-  it("accepts port as integer only", () => {
+  it("accepts only integers for port", () => {
     assertIntegerOnly((v) => ({ port: v }), 8001);
   });
 });
@@ -100,7 +100,7 @@ describe("shared/test_fixtures.json", () => {
     assertFixtureArray(fixtures.valid_responses, 3, ["description", "payload"]);
   });
 
-  it("env_var_mapping has all expected env vars", () => {
+  it("env_var_mapping includes all expected environment variables", () => {
     const mapping = fixtures.env_var_mapping;
     expect(mapping).toHaveProperty("BUILDBANNER_SHA");
     expect(mapping).toHaveProperty("BUILDBANNER_SHA_FULL");

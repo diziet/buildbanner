@@ -1,4 +1,4 @@
-/** Tests for node/server.js — BuildBanner Express middleware integration. */
+/** Integration tests for the BuildBanner Express middleware in node/server.js. */
 import { describe, it, expect, afterEach } from 'vitest';
 import express from 'express';
 import request from 'supertest';
@@ -29,7 +29,7 @@ function createApp(options = {}) {
 }
 
 describe('Express middleware — happy path', () => {
-  it('returns 200 with valid JSON on default path', async () => {
+  it('returns 200 with valid JSON on the default path', async () => {
     const app = createApp();
     const res = await request(await serveOnLoopback(app)).get('/buildbanner.json');
 
@@ -76,7 +76,7 @@ describe('Express middleware — passthrough', () => {
 });
 
 describe('Express middleware — custom path', () => {
-  it('serves on a custom path', async () => {
+  it('serves the banner on a custom path', async () => {
     const app = createApp({ path: '/api/info' });
     const res = await request(await serveOnLoopback(app)).get('/api/info');
 
@@ -84,7 +84,7 @@ describe('Express middleware — custom path', () => {
     expect(res.body._buildbanner).toEqual({ version: 1 });
   });
 
-  it('does not serve on default path when custom path is set', async () => {
+  it('does not serve the banner on the default path when a custom path is set', async () => {
     const app = createApp({ path: '/api/info' });
     const res = await request(await serveOnLoopback(app)).get('/buildbanner.json');
 
@@ -120,7 +120,7 @@ describe('Express middleware — token auth', () => {
     expect(res.body._buildbanner).toEqual({ version: 1 });
   });
 
-  it('returns 200 when no token configured', async () => {
+  it('returns 200 when no token is configured', async () => {
     const app = createApp();
     const res = await request(await serveOnLoopback(app)).get('/buildbanner.json');
 

@@ -1,4 +1,4 @@
-/** Tests for accessibility — ARIA live region and keyboard navigation. */
+/** Accessibility tests for the ARIA live region and keyboard navigation. */
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderSegments } from "../src/segments.js";
@@ -53,7 +53,7 @@ describe("ARIA live region", () => {
     expect(liveRegion.getAttribute("aria-live")).toBe("polite");
   });
 
-  it("status change updates live region content", () => {
+  it("a status change updates the live region content", () => {
     const tracker = {};
     render(statusData("pass", "fresh"), {}, tracker);
 
@@ -67,11 +67,11 @@ describe("ARIA live region", () => {
     expect(liveRegion.getAttribute("aria-live")).toBe("polite");
   });
 
-  it("identical status on poll does not update live region", () => {
+  it("a poll with unchanged status does not update the live region", () => {
     const tracker = {};
     render(statusData("pass", "fresh"), {}, tracker);
 
-    // Re-render with same status
+    // Re-render with the same status.
     wrapper.textContent = "";
     render(statusData("pass", "fresh"), {}, tracker);
 
@@ -92,7 +92,7 @@ describe("ARIA live region", () => {
     };
     render(data, {}, tracker);
 
-    // Re-render with same data. No timer is advanced, so no uptime tick runs.
+    // Re-render with the same data. The test does not advance the timer, so no uptime tick runs.
     wrapper.textContent = "";
     render(data, {}, tracker);
 
@@ -118,11 +118,11 @@ describe("keyboard navigation", () => {
     document.body.innerHTML = "";
   });
 
-  it("close button is keyboard-navigable (tabIndex 0)", () => {
+  it("the close button is reachable by keyboard with tabIndex 0", () => {
     const config = { dismiss: "session" };
     const btn = createDismissButton(config, vi.fn());
     expect(btn).not.toBeNull();
-    // <button> elements are natively focusable (tabIndex defaults to 0)
+    // A <button> is focusable by default. Its tabIndex defaults to 0.
     expect(btn.tagName).toBe("BUTTON");
     expect(btn.tabIndex).toBe(0);
   });
@@ -135,8 +135,8 @@ describe("keyboard navigation", () => {
 
     const event = new KeyboardEvent("keydown", { key: "Enter", bubbles: true });
     btn.dispatchEvent(event);
-    // Native <button> converts Enter keydown to click in real browsers.
-    // jsdom does not synthesize this; only the btn.click() below calls onDismiss.
+    // Browsers generate a click on a native <button> on Enter keydown.
+    // jsdom does not generate the click. Only the btn.click() below calls onDismiss.
     btn.click();
     expect(onDismiss).toHaveBeenCalled();
   });
@@ -149,13 +149,13 @@ describe("keyboard navigation", () => {
 
     const event = new KeyboardEvent("keyup", { key: " ", bubbles: true });
     btn.dispatchEvent(event);
-    // Native <button> converts Space keyup to click in real browsers.
-    // jsdom does not synthesize this; only the btn.click() below calls onDismiss.
+    // Browsers generate a click on a native <button> on Space keyup.
+    // jsdom does not generate the click. Only the btn.click() below calls onDismiss.
     btn.click();
     expect(onDismiss).toHaveBeenCalled();
   });
 
-  it("close button has focus-visible styles (bb-dismiss class)", () => {
+  it("the close button has the bb-dismiss class for focus-visible styles", () => {
     const config = { dismiss: "session" };
     const btn = createDismissButton(config, vi.fn());
     expect(btn.className).toBe("bb-dismiss");
@@ -176,13 +176,13 @@ describe("keyboard navigation", () => {
     const links = wrapper.querySelectorAll("a");
     expect(links.length).toBeGreaterThan(0);
     for (const link of links) {
-      // <a> with href is natively tabbable (tabIndex defaults to 0)
+      // An <a> element with href is tabbable by default. Its tabIndex defaults to 0.
       expect(link.tabIndex).toBe(0);
       expect(link.hasAttribute("href")).toBe(true);
     }
   });
 
-  it("tab order is correct: branch link -> SHA -> status links -> dismiss", () => {
+  it("Tab moves focus from the branch link to the SHA, then to the status links and dismiss button", () => {
     const data = statusData();
     renderSegments(data, wrapper);
     const config = { dismiss: "session" };

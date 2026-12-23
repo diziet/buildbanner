@@ -1,4 +1,4 @@
-/** Tests for client/src/time.js — time formatting utilities. */
+/** Tests for the time formatting utilities in client/src/time.js. */
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { formatUptime, formatDeployAge, startUptimeTicker } from "../src/time.js";
@@ -36,20 +36,20 @@ describe("time utilities", () => {
       expect(formatUptime(iso)).toBe("up 3d 1h");
     });
 
-    it("returns null for null server_started", () => {
+    it("returns null when server_started is null", () => {
       expect(formatUptime(null)).toBeNull();
     });
 
-    it("returns null for undefined server_started", () => {
+    it("returns null when server_started is undefined", () => {
       expect(formatUptime(undefined)).toBeNull();
     });
 
-    it("returns null for invalid ISO string", () => {
+    it("returns null when the ISO date string is invalid", () => {
       expect(formatUptime("not-a-date")).toBeNull();
     });
 
-    it("parses ISO 8601 with timezone offset correctly", () => {
-      // 2026-03-07T10:00:00+02:00 = 2026-03-07T08:00:00Z = 4 hours before now
+    it("accounts for the time zone offset in an ISO 8601 timestamp", () => {
+      // 2026-03-07T10:00:00+02:00 is 2026-03-07T08:00:00Z, 4 hours before the test clock's current time.
       const iso = "2026-03-07T10:00:00+02:00";
       expect(formatUptime(iso)).toBe("up 4h 0m");
     });
@@ -61,21 +61,21 @@ describe("time utilities", () => {
       expect(formatDeployAge(iso)).toBe("deployed 3h 0m ago");
     });
 
-    it("returns null for null deployed_at", () => {
+    it("returns null when deployed_at is null", () => {
       expect(formatDeployAge(null)).toBeNull();
     });
 
-    it("returns null for undefined deployed_at", () => {
+    it("returns null when deployed_at is undefined", () => {
       expect(formatDeployAge(undefined)).toBeNull();
     });
 
-    it("returns null for invalid ISO string", () => {
+    it("returns null when the ISO date string is invalid", () => {
       expect(formatDeployAge("garbage")).toBeNull();
     });
   });
 
   describe("both formatUptime and formatDeployAge present", () => {
-    it("both return strings when both inputs present", () => {
+    it("both functions return strings when both inputs are present", () => {
       const started = new Date(Date.now() - 2 * 3600 * 1000).toISOString();
       const deployed = new Date(Date.now() - 30 * 60 * 1000).toISOString();
       const uptime = formatUptime(started);
@@ -101,7 +101,7 @@ describe("time utilities", () => {
       }
     });
 
-    it("sets content immediately on creation", () => {
+    it("sets the element text immediately when the ticker starts", () => {
       const iso = new Date(Date.now() - 5 * 60 * 1000).toISOString();
       startUptimeTicker(element, iso);
       expect(element.textContent).toBe("up 5m");
@@ -126,15 +126,15 @@ describe("time utilities", () => {
       expect(element.textContent).toBe("sentinel");
     });
 
-    it("returns null for null element", () => {
+    it("returns null when the element is null", () => {
       expect(startUptimeTicker(null, FAKE_NOW)).toBeNull();
     });
 
-    it("returns null for null server_started", () => {
+    it("returns null when server_started is null", () => {
       expect(startUptimeTicker(element, null)).toBeNull();
     });
 
-    it("returns null for invalid ISO string", () => {
+    it("returns null when the ISO date string is invalid", () => {
       expect(startUptimeTicker(element, "invalid")).toBeNull();
     });
 
@@ -150,8 +150,8 @@ describe("time utilities", () => {
       expect(element.textContent).toBe("sentinel");
     });
 
-    it("parses ISO 8601 with timezone offset correctly", () => {
-      // 2026-03-07T10:00:00+02:00 = 2026-03-07T08:00:00Z = 4 hours before now
+    it("accounts for the time zone offset in an ISO 8601 timestamp", () => {
+      // 2026-03-07T10:00:00+02:00 is 2026-03-07T08:00:00Z, 4 hours before the test clock's current time.
       const iso = "2026-03-07T10:00:00+02:00";
       startUptimeTicker(element, iso);
       vi.advanceTimersByTime(60000);

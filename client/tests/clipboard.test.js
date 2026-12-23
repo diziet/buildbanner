@@ -1,4 +1,4 @@
-/** Tests for click-to-copy clipboard module. */
+/** Tests for the click-to-copy clipboard module. */
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { attachCopyHandler } from "../src/clipboard.js";
@@ -85,7 +85,7 @@ describe("attachCopyHandler", () => {
     expect(writeText).toHaveBeenCalledWith(TEST_SHA_SHORT);
   });
 
-  it("calls preventDefault on click (no navigation)", () => {
+  it("calls preventDefault on click to prevent navigation", () => {
     mockClipboardAPI();
 
     const el = createShaElement("a");
@@ -96,7 +96,7 @@ describe("attachCopyHandler", () => {
     expect(event.preventDefault).toHaveBeenCalled();
   });
 
-  it("allows Ctrl+click to navigate (no preventDefault)", () => {
+  it("allows Ctrl+click to navigate without calling preventDefault", () => {
     mockClipboardAPI();
 
     const el = createShaElement("a");
@@ -107,7 +107,7 @@ describe("attachCopyHandler", () => {
     expect(event.preventDefault).not.toHaveBeenCalled();
   });
 
-  it("allows Cmd+click to navigate (no preventDefault)", () => {
+  it("allows Cmd+click to navigate without calling preventDefault", () => {
     mockClipboardAPI();
 
     const el = createShaElement("a");
@@ -143,7 +143,7 @@ describe("attachCopyHandler", () => {
     expect(el.textContent).toBe(TEST_SHA_SHORT);
   });
 
-  it("falls back to execCommand when clipboard API unavailable", () => {
+  it("falls back to execCommand when the clipboard API is unavailable", () => {
     disableClipboardAPI();
 
     document.execCommand = vi.fn().mockReturnValue(true);
@@ -170,7 +170,7 @@ describe("attachCopyHandler", () => {
     expect(el.textContent).toBe(TEST_SHA_SHORT);
   });
 
-  it("double-click during 'Copied!' state is ignored", async () => {
+  it("ignores a second click while the element displays 'Copied!'", async () => {
     const writeText = mockClipboardAPI();
 
     const el = createShaElement();
@@ -180,7 +180,7 @@ describe("attachCopyHandler", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(el.textContent).toBe("Copied!");
 
-    // Second click during "Copied!" state
+    // Click again while the element displays "Copied!".
     clickElement(el);
     await vi.advanceTimersByTimeAsync(0);
     expect(el.textContent).toBe("Copied!");

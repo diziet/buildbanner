@@ -29,7 +29,7 @@ describe("createLogger", () => {
     expect(warnSpy).toHaveBeenCalledOnce();
   });
 
-  it("messages are prefixed with [BuildBanner]", () => {
+  it("messages start with [BuildBanner]", () => {
     const debugSpy = vi.spyOn(console, "debug").mockImplementation(() => {});
     const logger = createLogger(false);
 
@@ -38,7 +38,7 @@ describe("createLogger", () => {
     expect(debugSpy).toHaveBeenCalledWith("[BuildBanner] hello");
   });
 
-  it("21st call is silently dropped (cap at 20)", () => {
+  it("the logger silently ignores the 21st call after reaching the limit of 20", () => {
     const debugSpy = vi.spyOn(console, "debug").mockImplementation(() => {});
     const logger = createLogger(false);
 
@@ -49,7 +49,7 @@ describe("createLogger", () => {
     expect(debugSpy).toHaveBeenCalledTimes(LOG_CAP);
   });
 
-  it("cap is per logger instance (two instances have separate counts)", () => {
+  it("each logger instance counts messages separately toward its limit", () => {
     const debugSpy = vi.spyOn(console, "debug").mockImplementation(() => {});
     const loggerA = createLogger(false);
     const loggerB = createLogger(false);

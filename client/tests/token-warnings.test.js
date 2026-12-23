@@ -24,7 +24,7 @@ describe("checkTokenWarnings", () => {
     });
   });
 
-  /** Helper to stub window.location with given protocol and hostname. */
+  /** Stub window.location with the given protocol and hostname. */
   function stubLocation(protocol, hostname) {
     Object.defineProperty(window, "location", {
       value: { protocol, hostname },
@@ -33,7 +33,7 @@ describe("checkTokenWarnings", () => {
     });
   }
 
-  it("short token (< 16 chars) triggers console.warn", () => {
+  it("calls console.warn when the token has fewer than 16 characters", () => {
     stubLocation("http:", "localhost");
     checkTokenWarnings({ token: "abc123" });
 
@@ -42,7 +42,7 @@ describe("checkTokenWarnings", () => {
     );
   });
 
-  it("empty-string token triggers short-token warning", () => {
+  it("issues the short-token warning when the token is an empty string", () => {
     stubLocation("http:", "localhost");
     checkTokenWarnings({ token: "" });
 
@@ -98,14 +98,14 @@ describe("checkTokenWarnings", () => {
     );
   });
 
-  it("no token set triggers no warnings", () => {
+  it("issues no warnings when the token is null", () => {
     stubLocation("https:", "myapp.example.com");
     checkTokenWarnings({ token: null });
 
     expect(warnSpy).not.toHaveBeenCalled();
   });
 
-  it("undefined token triggers no warnings", () => {
+  it("issues no warnings when the token is undefined", () => {
     stubLocation("https:", "myapp.example.com");
     checkTokenWarnings({ token: undefined });
 
@@ -125,7 +125,7 @@ describe("checkTokenWarnings", () => {
     expect(warnSpy).toHaveBeenCalledTimes(2);
   });
 
-  it("warnings are called via console.warn not through the logger", () => {
+  it("calls console.warn directly without using the logger", () => {
     stubLocation("https:", "myapp.example.com");
     checkTokenWarnings({ token: "short" });
 
@@ -133,7 +133,7 @@ describe("checkTokenWarnings", () => {
     expect(checkTokenWarnings.length).toBe(1);
   });
 
-  it("never throws even if window.location access fails", () => {
+  it("does not throw when reading window.location fails", () => {
     Object.defineProperty(window, "location", {
       get() { throw new Error("no location"); },
       configurable: true,

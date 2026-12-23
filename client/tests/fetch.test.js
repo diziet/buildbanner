@@ -39,14 +39,14 @@ describe("fetchBannerData", () => {
     expect(result).toBeNull();
   });
 
-  it("network error returns null", async () => {
+  it("fetchBannerData returns null on a network error", async () => {
     mockFetch.mockRejectedValue(new TypeError("Failed to fetch"));
 
     const result = await fetchBannerData("/buildbanner.json");
     expect(result).toBeNull();
   });
 
-  it("timeout after 3s returns null", async () => {
+  it("fetchBannerData returns null when the request times out after 3 seconds", async () => {
     mockFetch.mockImplementation((_url, opts) => {
       return new Promise((_resolve, reject) => {
         opts.signal.addEventListener("abort", () => {
@@ -61,7 +61,7 @@ describe("fetchBannerData", () => {
     expect(result).toBeNull();
   });
 
-  it("invalid JSON returns null", async () => {
+  it("fetchBannerData returns null when the response contains invalid JSON", async () => {
     mockFetch.mockResolvedValue({
       ok: true,
       status: 200,
@@ -73,7 +73,7 @@ describe("fetchBannerData", () => {
     expect(result).toBeNull();
   });
 
-  it("HTML response returns null", async () => {
+  it("fetchBannerData returns null for an HTML response", async () => {
     mockFetch.mockResolvedValue(
       mockResponse("<html></html>", { contentType: "text/html" }),
     );
@@ -82,7 +82,7 @@ describe("fetchBannerData", () => {
     expect(result).toBeNull();
   });
 
-  it("response with null sha is accepted and returned", async () => {
+  it("fetchBannerData returns the response when sha is null", async () => {
     const payload = { sha: null, branch: "main" };
     mockFetch.mockResolvedValue(mockResponse(payload));
 
@@ -91,7 +91,7 @@ describe("fetchBannerData", () => {
     expect(result.sha).toBeNull();
   });
 
-  it("response with null branch is accepted and returned", async () => {
+  it("fetchBannerData returns the response when branch is null", async () => {
     const payload = { sha: "a1b2c3d", branch: null };
     mockFetch.mockResolvedValue(mockResponse(payload));
 
@@ -109,7 +109,7 @@ describe("fetchBannerData", () => {
     expect(callArgs.headers["Authorization"]).toBe("Bearer my-secret-token");
   });
 
-  it("no Cache-Control header on fetch", async () => {
+  it("fetchBannerData omits the Cache-Control header", async () => {
     mockFetch.mockResolvedValue(mockResponse({ sha: "abc" }));
 
     await fetchBannerData("/buildbanner.json", {});
@@ -126,7 +126,7 @@ describe("fetchBannerData", () => {
   //   expect(callArgs.headers["Cache-Control"]).toBe("no-cache");
   // });
 
-  it("no Authorization header when token is null", async () => {
+  it("fetchBannerData omits the Authorization header when token is null", async () => {
     mockFetch.mockResolvedValue(mockResponse({ sha: "abc" }));
 
     await fetchBannerData("/buildbanner.json", { token: null });

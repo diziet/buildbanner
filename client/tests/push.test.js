@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { applyPush, removePush, resolvePositionMode } from "../src/push.js";
 
-/** Set the inline padding on <html>, which getComputedStyle then reports. */
+/** Set the inline padding on <html> so getComputedStyle reports the value. */
 function setHtmlPadding(prop, value) {
   document.documentElement.style[prop] = value ? `${value}px` : "";
 }
@@ -56,7 +56,7 @@ describe("push module", () => {
       expect(readInlinePadding("paddingTop")).toBe(0);
     });
 
-    it("applies padding-bottom for bottom position", () => {
+    it("applies padding-bottom when the banner is at the bottom", () => {
       const config = { push: true, position: "bottom" };
       const result = applyPush(config, 28, mockLogger);
 
@@ -78,18 +78,18 @@ describe("push module", () => {
       expect(readInlinePadding("paddingTop")).toBe(0);
     });
 
-    it("subtracts banner height when third-party added padding after init", () => {
+    it("subtracts the banner height from the padding when another script added padding after initialization", () => {
       const config = { push: true, position: "top" };
       const pushState = applyPush(config, 28, mockLogger);
 
-      // Another script adds 10px on top of the banner's 28px.
+      // Another script adds 10px to the banner's 28px of padding.
       setHtmlPadding("paddingTop", 38);
 
       removePush(28, pushState, config);
       expect(readInlinePadding("paddingTop")).toBe(10);
     });
 
-    it("never produces negative padding (clamp to 0)", () => {
+    it("sets padding to 0 when subtracting the banner height would make it negative", () => {
       const config = { push: true, position: "top" };
       const pushState = applyPush(config, 28, mockLogger);
 
@@ -100,7 +100,7 @@ describe("push module", () => {
       expect(readInlinePadding("paddingTop")).toBe(0);
     });
 
-    it("does nothing when pushState mode is overlay", () => {
+    it("leaves padding unchanged when pushState.mode is overlay", () => {
       const config = { push: false, position: "top" };
       const pushState = applyPush(config, 28, mockLogger);
 
@@ -109,13 +109,13 @@ describe("push module", () => {
       expect(readInlinePadding("paddingTop")).toBe(15);
     });
 
-    it("does nothing when pushState is null", () => {
+    it("leaves padding unchanged when pushState is null", () => {
       setHtmlPadding("paddingTop", 10);
       removePush(28, null, { position: "top" });
       expect(readInlinePadding("paddingTop")).toBe(10);
     });
 
-    it("restores padding-bottom for bottom position", () => {
+    it("restores padding-bottom when the banner is at the bottom", () => {
       const config = { push: true, position: "bottom" };
       const pushState = applyPush(config, 28, mockLogger);
 
@@ -127,20 +127,20 @@ describe("push module", () => {
   });
 
   describe("dismiss restores padding (via _teardown calling removePush)", () => {
-    it("dismiss callback triggers _teardown which calls removePush", () => {
+    it("the dismiss callback triggers _teardown, which calls removePush", () => {
       const config = { push: true, position: "top" };
       const pushState = applyPush(config, 28, mockLogger);
 
       expect(readInlinePadding("paddingTop")).toBe(28);
 
-      // Another script adds padding after init; then removePush is called.
+      // Another script adds padding after initialization, before removePush runs.
       setHtmlPadding("paddingTop", 38);
       removePush(28, pushState, config);
       expect(readInlinePadding("paddingTop")).toBe(10);
     });
   });
 
-  describe("dark background gap prevention", () => {
+  describe("preventing white gaps on dark backgrounds", () => {
     it("push mode on a dark body does not show a white strip", () => {
       document.body.style.backgroundColor = "rgb(30, 30, 30)";
       const config = { push: true, position: "top" };
@@ -173,7 +173,7 @@ describe("push module", () => {
       expect(document.documentElement.style.backgroundColor).toBe("");
     });
 
-    it("removePush restores original <html> background", () => {
+    it("removePush restores the original <html> background", () => {
       document.body.style.backgroundColor = "rgb(30, 30, 30)";
       const config = { push: true, position: "top" };
       const pushState = applyPush(config, 28, mockLogger);
@@ -184,7 +184,7 @@ describe("push module", () => {
       expect(document.documentElement.style.backgroundColor).toBe("");
     });
 
-    it("does not override existing <html> background", () => {
+    it("does not override an existing <html> background", () => {
       document.documentElement.style.backgroundColor = "rgb(50, 50, 50)";
       document.body.style.backgroundColor = "rgb(30, 30, 30)";
       const config = { push: true, position: "top" };
@@ -196,15 +196,15 @@ describe("push module", () => {
   });
 
   describe("resolvePositionMode", () => {
-    it("push mode returns sticky", () => {
+    it("returns sticky for push mode", () => {
       expect(resolvePositionMode("push")).toBe("sticky");
     });
 
-    it("overlay mode returns fixed", () => {
+    it("returns fixed for overlay mode", () => {
       expect(resolvePositionMode("overlay")).toBe("fixed");
     });
 
-    it("unknown mode returns fixed", () => {
+    it("returns fixed for an unknown mode", () => {
       expect(resolvePositionMode("unknown")).toBe("fixed");
     });
   });

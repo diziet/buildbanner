@@ -1,4 +1,4 @@
-/** Tests for segment rendering module. */
+/** Tests for the segment rendering module. */
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderSegments } from "../src/segments.js";
@@ -9,7 +9,7 @@ function getSegmentOrder(wrapper) {
   return Array.from(elements).map((el) => el.getAttribute("data-segment"));
 }
 
-/** Build full test data with all fields. */
+/** Build test data with all fields. */
 function fullData() {
   return {
     app_name: "my-app",
@@ -44,14 +44,14 @@ describe("renderSegments", () => {
     vi.useRealTimers();
   });
 
-  /** Render the data and keep the uptime ticker ID for cleanup. */
+  /** Render the data and store the uptime ticker ID for cleanup. */
   function render(data) {
     const result = renderSegments(data, wrapper);
     lastTickerTimerId = result.tickerTimerId;
     return result;
   }
 
-  it("full data renders all segments in correct order", () => {
+  it("renders all segments in canonical order when all fields are present", () => {
     render(fullData());
     const order = getSegmentOrder(wrapper);
     expect(order).toEqual([
@@ -82,7 +82,7 @@ describe("renderSegments", () => {
     }
   });
 
-  it("canonical segment order verified by data-segment attribute sequence", () => {
+  it("data-segment values appear in canonical segment order", () => {
     render(fullData());
     const order = getSegmentOrder(wrapper);
     const canonical = [
@@ -97,12 +97,12 @@ describe("renderSegments", () => {
     }
   });
 
-  it("minimal data (sha + branch only) renders just those two", () => {
+  it("renders only branch and sha when the data contains only sha and branch", () => {
     render({ sha: "abc1234", branch: "dev" });
     expect(getSegmentOrder(wrapper)).toEqual(["branch", "sha"]);
   });
 
-  it("missing optional fields are skipped (no empty spans)", () => {
+  it("skips missing optional fields without creating empty spans", () => {
     render({ sha: "abc1234" });
     expect(getSegmentOrder(wrapper)).toEqual(["sha"]);
     const segments = wrapper.querySelectorAll("[data-segment]");
@@ -135,21 +135,21 @@ describe("renderSegments", () => {
     expect(el.textContent.length).toBeGreaterThan(0);
   });
 
-  it("server_started produces uptime string via formatUptime", () => {
+  it("uses formatUptime to format server_started as an uptime string", () => {
     render({ sha: "abc", server_started: "2026-02-13T12:00:00Z" });
     const el = wrapper.querySelector("[data-segment='uptime']");
     expect(el).not.toBeNull();
     expect(el.textContent).toBe("up 2h 30m");
   });
 
-  it("deployed_at produces deploy-age string via formatDeployAge", () => {
+  it("uses formatDeployAge to format deployed_at as a deploy-age string", () => {
     render({ sha: "abc", deployed_at: "2026-02-13T10:00:00Z" });
     const el = wrapper.querySelector("[data-segment='deploy-age']");
     expect(el).not.toBeNull();
     expect(el.textContent).toBe("deployed 4h 30m ago");
   });
 
-  it("both server_started and deployed_at present renders both segments", () => {
+  it("renders uptime and deploy-age when both server_started and deployed_at are present", () => {
     render({
       sha: "abc",
       server_started: "2026-02-13T12:00:00Z",
@@ -159,7 +159,7 @@ describe("renderSegments", () => {
     expect(wrapper.querySelector("[data-segment='deploy-age']")).not.toBeNull();
   });
 
-  it("neither server_started nor deployed_at renders no time segments", () => {
+  it("renders neither uptime nor deploy-age when both server_started and deployed_at are absent", () => {
     render({ sha: "abc" });
     expect(wrapper.querySelector("[data-segment='uptime']")).toBeNull();
     expect(wrapper.querySelector("[data-segment='deploy-age']")).toBeNull();
@@ -230,7 +230,7 @@ describe("renderSegments", () => {
     ]);
   });
 
-  it("custom fields have correct data-segment attributes", () => {
+  it("each custom field has a data-segment value of custom- followed by its key", () => {
     render({ sha: "abc", custom: { region: "us-east-1" } });
     const el = wrapper.querySelector("[data-segment='custom-region']");
     expect(el).not.toBeNull();
@@ -256,7 +256,7 @@ describe("renderSegments", () => {
     expect(customSegments).toEqual([]);
   });
 
-  it("XSS in branch value is escaped via textContent", () => {
+  it("uses textContent to render XSS markup in the branch value as text", () => {
     const xss = '<script>alert("xss")</script>';
     render({ sha: "abc", branch: xss });
     const el = wrapper.querySelector("[data-segment='branch']");
@@ -264,7 +264,7 @@ describe("renderSegments", () => {
     expect(el.innerHTML).not.toContain("<script>");
   });
 
-  it("XSS in custom values is escaped via textContent", () => {
+  it("uses textContent to render XSS markup in custom values as text", () => {
     const xss = '<img onerror="alert(1)" src=x>';
     render({ sha: "abc", custom: { evil: xss } });
     const el = wrapper.querySelector("[data-segment='custom-evil']");
@@ -272,45 +272,45 @@ describe("renderSegments", () => {
     expect(el.innerHTML).not.toContain("<img");
   });
 
-  it("tests with summary renders dot + summary text", () => {
+  it("the tests segment shows a dot and the summary text when a summary is present", () => {
     render({ sha: "abc", tests: { status: "pass", summary: "1.1M passed" } });
     const el = wrapper.querySelector("[data-segment='tests']");
     expect(el.textContent).toBe("\u{1F7E2} 1.1M passed");
   });
 
-  it("build with summary renders dot + summary text", () => {
+  it("the build segment shows a dot and the summary text when a summary is present", () => {
     render({ sha: "abc", build: { status: "fresh", summary: "built 2m ago" } });
     const el = wrapper.querySelector("[data-segment='build']");
     expect(el.textContent).toBe("\u{1F7E2} built 2m ago");
   });
 
-  it("sha segment gets bb-sha-color class and returns shaColor when shaColor is auto", () => {
+  it("renderSegments adds the bb-sha-color class to the sha segment and returns shaColor when shaColor is auto", () => {
     const { shaColor } = renderSegments({ sha: "a1b2c3d", sha_full: "a1b2c3d4e5f6" }, wrapper, { shaColor: "auto" });
     const el = wrapper.querySelector("[data-segment='sha']");
     expect(el.classList.contains("bb-sha-color")).toBe(true);
     expect(shaColor).toMatch(/^#[0-9a-f]{6}$/);
   });
 
-  it("sha segment does not get bb-sha-color class when shaColor is off", () => {
+  it("the sha segment has no bb-sha-color class when shaColor is off", () => {
     const { shaColor } = renderSegments({ sha: "a1b2c3d", sha_full: "a1b2c3d4e5f6" }, wrapper, { shaColor: "off" });
     const el = wrapper.querySelector("[data-segment='sha']");
     expect(el.classList.contains("bb-sha-color")).toBe(false);
     expect(shaColor).toBe(null);
   });
 
-  it("sha color uses sha_full for deriving color", () => {
+  it("derives the sha color from sha_full", () => {
     const { shaColor } = renderSegments({ sha: "a1b2c3d", sha_full: "ffaabb1234567890" }, wrapper, { shaColor: "auto" });
     expect(shaColor).toMatch(/^#[0-9a-f]{6}$/);
   });
 
-  it("sha color adjusts for light theme", () => {
+  it("adjusts the sha color for the light theme", () => {
     const { shaColor } = renderSegments({ sha: "a1b2c3d", sha_full: "a1b2c3d4e5f6" }, wrapper, { shaColor: "auto", theme: "light" });
     const el = wrapper.querySelector("[data-segment='sha']");
     expect(el.classList.contains("bb-sha-color")).toBe(true);
     expect(shaColor).toMatch(/^#[0-9a-f]{6}$/);
   });
 
-  it("sha color resolves auto theme via matchMedia", () => {
+  it("uses matchMedia to resolve the auto theme for the sha color", () => {
     const original = window.matchMedia;
     window.matchMedia = (q) => ({ matches: q.includes("light"), media: q });
     const { shaColor: lightColor } = renderSegments(

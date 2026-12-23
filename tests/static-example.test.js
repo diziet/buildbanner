@@ -12,7 +12,7 @@ const NGINX_CONF = resolve(EXAMPLE_DIR, "nginx.conf");
 const TMP_DEFAULT = "/tmp/buildbanner-test.json";
 const TMP_CUSTOM = "/tmp/buildbanner-custom-path.json";
 
-/** Run entrypoint.sh with given env vars, return parsed JSON. */
+/** Run entrypoint.sh with the supplied environment variables and return the parsed JSON. */
 function runEntrypoint(env = {}, outputPath = undefined) {
   const tmpPath = outputPath || TMP_DEFAULT;
 
@@ -24,12 +24,12 @@ function runEntrypoint(env = {}, outputPath = undefined) {
   return JSON.parse(readFileSync(tmpPath, "utf-8"));
 }
 
-/** Remove temp files created by tests. */
+/** Remove a temporary file created by the tests. */
 function cleanupTmpFile(path) {
   try {
     unlinkSync(path);
   } catch {
-    /* file may not exist */
+    /* The file may not exist. */
   }
 }
 
@@ -74,14 +74,14 @@ describe("static-html example", () => {
         expect(json._buildbanner.version).toBe(1);
       });
 
-      it("has both sha and sha_full present", () => {
+      it("includes sha and sha_full", () => {
         expect(json.sha).toBe("a1b2c3d");
         expect(json.sha_full).toBe(
           "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2"
         );
       });
 
-      it("has server_started as ISO 8601 timestamp", () => {
+      it("stores server_started as an ISO 8601 timestamp", () => {
         expect(json.server_started).toMatch(
           /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/
         );
@@ -126,11 +126,11 @@ describe("static-html example", () => {
       conf = readFileSync(NGINX_CONF, "utf-8");
     });
 
-    it("includes no-store directive", () => {
+    it("includes the no-store directive", () => {
       expect(conf).toContain("no-store");
     });
 
-    it("includes application/json content type", () => {
+    it("includes the application/json content type", () => {
       expect(conf).toContain("application/json");
     });
   });

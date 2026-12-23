@@ -52,14 +52,14 @@ describe("monorepo scaffold", () => {
   describe("root package.json", () => {
     const pkg = readJson("package.json");
 
-    it("has correct workspaces", () => {
+    it("defines buildbanner-monorepo as private and includes client/ and node/ in workspaces", () => {
       expect(pkg.name).toBe("buildbanner-monorepo");
       expect(pkg.private).toBe(true);
       expect(pkg.workspaces).toContain("client/");
       expect(pkg.workspaces).toContain("node/");
     });
 
-    it("has test dependencies as devDependencies", () => {
+    it("has vitest, ajv and ajv-formats as devDependencies", () => {
       expect(pkg.devDependencies).toHaveProperty("vitest");
       expect(pkg.devDependencies).toHaveProperty("ajv");
       expect(pkg.devDependencies).toHaveProperty("ajv-formats");
@@ -67,7 +67,7 @@ describe("monorepo scaffold", () => {
   });
 
   describe("client/package.json", () => {
-    it("has correct name and main entry", () => {
+    it("sets name to buildbanner and main to buildbanner.js", () => {
       const pkg = readJson("client/package.json");
       expect(pkg.name).toBe("buildbanner");
       expect(pkg.main).toBe("buildbanner.js");
@@ -77,7 +77,7 @@ describe("monorepo scaffold", () => {
   describe("node/package.json", () => {
     const pkg = readJson("node/package.json");
 
-    it("has correct name", () => {
+    it("sets name to buildbanner-server", () => {
       expect(pkg.name).toBe("buildbanner-server");
     });
 

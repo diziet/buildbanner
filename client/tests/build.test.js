@@ -1,4 +1,4 @@
-/** Build output validation tests for BuildBanner client. */
+/** Tests for the BuildBanner client's build output. */
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
@@ -27,7 +27,7 @@ describe("build output", () => {
     expect(existsSync(MIN_PATH)).toBe(true);
   });
 
-  it("file is valid JavaScript (no syntax errors)", () => {
+  it("buildbanner.min.js has no JavaScript syntax errors", () => {
     const code = readFileSync(MIN_PATH, "utf8");
     expect(() => new Function(code)).not.toThrow();
   });
@@ -37,7 +37,7 @@ describe("build output", () => {
     expect(size).toBeLessThanOrEqual(BUDGET_BYTES);
   });
 
-  it("output is IIFE (contains no import/export statements)", () => {
+  it("the IIFE output contains no import or export statements", () => {
     const code = readFileSync(MIN_PATH, "utf8");
     expect(code).not.toMatch(/\bimport\s/);
     expect(code).not.toMatch(/\bexport\s/);
