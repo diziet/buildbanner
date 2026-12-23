@@ -1,4 +1,4 @@
-"""scripts/merge_gate: the preview worktree and the message for a failed merge."""
+"""Test the preview worktree and the message scripts/merge_gate reports when a merge fails."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ UNKNOWN_SHA = "0" * 40
 
 
 def _conflicting_branch(git_repo: GitFixture) -> tuple[str, str]:
-    """Return (base_sha, head_sha) where both sides rewrite README.md."""
+    """Return (base_sha, head_sha) for two commits that both rewrite README.md."""
     git_repo.git("switch", "-q", "-c", "feat/c")
     head_sha = git_repo.commit_file("README.md", "# feature\n", "feature readme")
     git_repo.git("switch", "-q", "main")
@@ -69,7 +69,7 @@ def test_failure_message_is_never_empty(git_repo: GitFixture) -> None:
 def test_preview_tree_is_on_a_throwaway_branch_removed_on_exit(
     git_repo: GitFixture,
 ) -> None:
-    """Code that reads the branch name gets one, as it does in a normal worktree."""
+    """Code can read the branch name in the preview worktree just as it can in a normal worktree."""
     with merge_gate.temp_worktree(git_repo.clone, git_repo.head()) as tree:
         head = git_repo.git(
             "symbolic-ref", "--quiet", "--short", "HEAD", cwd=tree, check=False

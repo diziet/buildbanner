@@ -196,7 +196,7 @@ def test_conflict_lists_conflicting_files(
 def test_stale_gh_head_uses_fetched_branch_tip(
     pr: MergeFixture, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """gh lags behind a push: the stale head conflicts, the real tip resolves it."""
+    """After a push, gh still reports the old head. The old head conflicts, but the new branch tip resolves the conflict."""
     pr.repo.git("switch", "-q", "feat/x")
     stale_sha = pr.repo.commit_file("README.md", "# feature\n", "feature readme")
     pr.repo.git("push", "-q", "origin", "feat/x")
