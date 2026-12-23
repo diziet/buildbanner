@@ -64,9 +64,9 @@ Create `client/src/time.js` exporting `formatUptime(serverStartedISO)`, `formatD
 
 Address code review findings from PR #7. All changes are in `client/src/config.js` and `client/tests/config.test.js`.
 
-1. **Validate programmatic options in `resolveConfig`**: Currently `resolveConfig` blindly assigns programmatic values without validation. Extract the validation logic (`_validateEnum`, `_parseHeight`, `_parsePoll`, `_parseBool`) and apply it to programmatic values too, or run the merged config through a single `_validateConfig()` pass before returning.
-2. **Defensive copy `envHide` array**: `hostPatterns` gets a defensive copy but `envHide` does not. Add `if (Array.isArray(merged.envHide)) merged.envHide = [...merged.envHide];` alongside the `hostPatterns` copy.
-3. **Fix early-return path skipping defensive copies**: When `programmaticOpts` is null/undefined, the early return skips the `hostPatterns` (and now `envHide`) defensive copies. Move the copies before the early return.
+1. **Validate programmatic options in `resolveConfig`**: `resolveConfig` currently assigns programmatic values without validating them. Extract the validation logic (`_validateEnum`, `_parseHeight`, `_parsePoll`, `_parseBool`) and apply it to programmatic values too. Alternatively, call `_validateConfig()` once on the merged config before returning it.
+2. **Make a defensive copy of `envHide`**: The code copies `hostPatterns` but does not copy `envHide`. Add `if (Array.isArray(merged.envHide)) merged.envHide = [...merged.envHide];` alongside the `hostPatterns` copy.
+3. **Copy arrays before the early return**: When `programmaticOpts` is null or undefined, the early return skips the defensive copies of `hostPatterns` and `envHide`. Move both copies before the early return.
 4. **Fix prototype pollution via `in` operator**: Replace `if (!(key in DEFAULT_CONFIG))` with `if (!Object.hasOwn(DEFAULT_CONFIG, key))` in the programmatic options loop.
 5. **DRY: Extract `_parseIntOrDefault` helper**: `_parseHeight` and `_parsePoll` share identical parseInt-with-fallback logic. Extract a shared `_parseIntOrDefault(value, defaultValue)` and let each caller apply its own post-processing (clamping, negative rejection).
 6. **DRY: Use `== null` instead of `=== null || === undefined`**: Simplify the 5 repeated null-or-undefined guards in the parser functions.
@@ -78,7 +78,7 @@ Address code review findings from PR #7. All changes are in `client/src/config.j
 
 Address code review findings from PR #5. Changes span `shared/schema.json`, `tests/schema.test.js`, `tests/scaffold.test.js`, and dependency declarations.
 
-1. **Add `minLength` to `sha` field in `shared/schema.json`**: Currently `sha` has `maxLength: 7` but no `minLength`, allowing empty strings. Add `"minLength": 7` so empty strings fail validation (null is already accepted via the type union).
+1. **Add `minLength` to the `sha` field in `shared/schema.json`**: `sha` has `maxLength: 7` but no `minLength`, so empty strings pass validation. Add `"minLength": 7` to reject empty strings. The type union already allows null.
 2. **Restore deleted `env_var_mapping` tests**: The merger rejected PR #5 because two tests were removed — `"env_var_mapping entries have consistent structure"` and `"env_var_mapping field references exist in schema properties"`. Restore these tests in `tests/schema.test.js`.
 3. **Restore exact fixture array length assertions**: The merger noted that `url_sanitization.length` (13), `branch_detection.length` (4), and `valid_responses.length` (3) were weakened to `> 0`. Restore the exact counts to catch accidental fixture deletion.
 4. **Pin `ajv` and `ajv-formats` versions**: In `node/package.json`, change `"^8.18.0"` → `"8.18.0"` and `"^3.0.1"` → `"3.0.1"` to match the project's pinning convention.
@@ -91,11 +91,11 @@ Address code review findings from PR #5. Changes span `shared/schema.json`, `tes
 Address code review findings from PR #8. Changes span `client/src/main.js`, `client/src/dom.js`, `client/src/fetch.js`, `client/buildbanner.js`, and their test files.
 
 1. **Fix fallback style tag leak in `dom.js`**: In the non-Shadow DOM path, `createBannerHost` injects a `<style>` tag into `<head>` but `destroyBannerHost` never removes it. Return the fallback style element as part of the return value (e.g., `{ host, shadowRoot, wrapper, fallbackStyle }`) and remove it in `destroyBannerHost`.
-2. **Fix race condition on concurrent `init()` calls in `main.js`**: Mark the instance as "pending" immediately upon entering `init()`, before the async `fetchBannerData`, to prevent two concurrent calls from both passing the singleton guard.
+2. **Fix the race between concurrent `init()` calls in `main.js`**: Mark the instance as "pending" as soon as `init()` starts, before the asynchronous call to `fetchBannerData`. This prevents two concurrent calls from both passing the singleton guard.
 3. **Remove unreachable `__buildBannerInstance` fallback**: The `Symbol.for` fallback is dead code in ES module environments. Remove the dual-write pattern and use only `window[SYMBOL_KEY]`.
 4. **Add `document.body` null guard in `dom.js`**: Before `document.body.insertBefore(...)`, check that `document.body` is not null. Log a warning via the logger if it is and return null.
 5. **Remove dead `isRefetch` parameter from `fetch.js`**: No caller passes `isRefetch`. Remove it until a feature (e.g., polling in Task 13) actually uses it. Keep the test as a commented reference for when it's reintroduced.
-6. **Fix contract drift in `buildbanner.js` docstring**: Update the module docstring from "zero-dependency IIFE banner renderer" to accurately describe it as the public re-export entry point.
+6. **Correct the `buildbanner.js` docstring**: Replace "zero-dependency IIFE banner renderer" with a description of the module as the public entry point for re-exports.
 7. **DRY: Extract shared `mockResponse` helper**: Move the duplicated `mockResponse` helper from `client/tests/fetch.test.js` and `client/tests/main.test.js` into `client/tests/helpers.js`.
 8. **DRY: Extract shared CSS properties builder in `dom.js`**: Create `_buildWrapperCssProperties(height, zIndex)` used by both `_buildStyles` and `_buildFallbackStyles`, with fallback appending its reset properties.
 9. Update tests to cover: fallback style cleanup on destroy, concurrent init blocked, null body returns gracefully, singleton uses only Symbol.
@@ -114,7 +114,7 @@ Write `client/tests/segments.test.js` covering: full data renders all segments i
 
 ## Task 12: Link generation for SHA and branch
 
-Create `client/src/links.js` exporting `createLink(repoUrl, type, value, hostPatterns)` where `type` is `"commit"` or `"tree"`. The function checks `hostPatterns` first (an array of `{ host, commitPath, treePath }` from config — see Task 4), then falls back to the three built-in host rules: `github.com` → `/commit/{sha}` and `/tree/{branch}`, `gitlab.com` → `/-/commit/{sha}` and `/-/tree/{branch}`, `bitbucket.org` → `/commits/{sha}` and `/src/{branch}`. For any host not matching custom patterns or built-in rules, returns `null` (plain text, no broken links). Links open in new tab (`target="_blank"`, `rel="noopener"`). The `hostPatterns` option enables v1 support for self-hosted Git instances as described in the spec's Link Generation section: `BuildBanner.init({ hostPatterns: [{ host: "git.mycompany.com", commitPath: "/-/commit/{sha}", treePath: "/-/tree/{branch}" }] })`.
+Create `client/src/links.js` and export `createLink(repoUrl, type, value, hostPatterns)`. `type` is `"commit"` or `"tree"`. The function first checks `hostPatterns`, an array of `{ host, commitPath, treePath }` from config (see Task 4). If no custom pattern matches, check the three built-in host rules. For `github.com`, use `/commit/{sha}` and `/tree/{branch}`. For `gitlab.com`, use `/-/commit/{sha}` and `/-/tree/{branch}`. For `bitbucket.org`, use `/commits/{sha}` and `/src/{branch}`. If no rule matches the host, return `null` so the segment displays plain text without a broken link. Open links in a new tab (`target="_blank"`, `rel="noopener"`). The spec's Link Generation section describes how to use `hostPatterns` for self-hosted Git instances in v1. For example, `BuildBanner.init({ hostPatterns: [{ host: "git.mycompany.com", commitPath: "/-/commit/{sha}", treePath: "/-/tree/{branch}" }] })`.
 
 Update `client/src/segments.js` so the `sha` segment wraps in `<a>` when a commit link is available (using `sha_full` for the URL if present, falling back to `sha`), and `branch` segment wraps in `<a>` when a tree link is available. Links use subtle underline on hover (CSS in shadow root stylesheet). When no link is generated, render as plain `<span>`.
 
@@ -206,13 +206,13 @@ Write `node/tests/server.test.js` — integration tests for Express middleware (
 
 ## Task 26: Node server helper — Koa adapter
 
-Create `node/koa.js` exporting `buildBannerKoa(options)`. Koa middleware reusing `node/lib/core.js` from Task 23. Responds to `GET` on configured path with the same JSON, same headers (`Cache-Control: no-store`, `Content-Type: application/json`), same token auth behavior. Passes through non-matching requests via `await next()`. Write `node/tests/koa.test.js` covering: happy path returns 200 with valid JSON including `_buildbanner.version`, `sha`, `sha_full`, correct headers, middleware passes through non-matching requests, env vars override git (via core), extras callback works, extras callback that throws → response without extras, `BUILDBANNER_CUSTOM_*` env vars populate custom map, token auth (valid → 200, invalid → 401).
+Create `node/koa.js` and export `buildBannerKoa(options)`. Use `node/lib/core.js` from Task 23 for the Koa middleware. For `GET` requests on the configured path, return the same JSON and headers (`Cache-Control: no-store`, `Content-Type: application/json`) and apply the same token authentication rules. Call `await next()` for non-matching requests. In `node/tests/koa.test.js`, verify that a successful request returns 200 with the expected headers and valid JSON containing `_buildbanner.version`, `sha`, and `sha_full`. Check that the middleware passes non-matching requests to the next middleware and that the core module lets environment variables override Git values. Verify that the response includes fields from the extras callback and omits extras if the callback throws. Check that `BUILDBANNER_CUSTOM_*` environment variables populate the custom map. Verify that a valid token returns 200 and an invalid token returns 401.
 
 ---
 
 ## Task 27: Node server helper — Hono adapter
 
-Create `node/hono.js` exporting `buildBannerHono(options)`. Hono middleware reusing `node/lib/core.js`. Same JSON contract, same headers, same token auth. Write `node/tests/hono.test.js` covering: happy path returns 200 with valid JSON including `_buildbanner.version`, `sha`, `sha_full`, correct headers, middleware passes through non-matching requests, env vars override git (via core), extras callback works, extras callback that throws → response without extras, `BUILDBANNER_CUSTOM_*` env vars populate custom map, token auth (valid → 200, invalid → 401).
+Create `node/hono.js` and export `buildBannerHono(options)`. Use `node/lib/core.js` for the Hono middleware. Apply the same JSON contract, response headers, and token authentication rules. In `node/tests/hono.test.js`, verify that a successful request returns 200 with the expected headers and valid JSON containing `_buildbanner.version`, `sha`, and `sha_full`. Check that the middleware passes non-matching requests to the next middleware and that the core module lets environment variables override Git values. Verify that the response includes fields from the extras callback and omits extras if the callback throws. Check that `BUILDBANNER_CUSTOM_*` environment variables populate the custom map. Verify that a valid token returns 200 and an invalid token returns 401.
 
 ---
 
@@ -260,7 +260,7 @@ Create `examples/static-html/entrypoint.sh` — a shell script that generates `b
 
 ## Task 34: End-to-end integration smoke test
 
-Create `tests/e2e/smoke.test.js` — an integration test that wires the built client and a Node Express server helper together. This test requires Playwright (not jsdom) because it validates layout properties (`paddingTop`, `offsetHeight`) and computed styles (`font-family`, `color`) that require a real browser layout engine. Spin up an Express server using `buildBannerMiddleware` from Task 24 with known fixture data (override via `BUILDBANNER_*` env vars including `BUILDBANNER_CUSTOM_MODEL=test` and `BUILDBANNER_CUSTOM_REGION=us-east-1`). Serve a minimal HTML page that includes `<script src="buildbanner.min.js">`.
+Create `tests/e2e/smoke.test.js` to test the built client with a Node Express server helper. Use Playwright because the layout properties (`paddingTop`, `offsetHeight`) and computed styles (`font-family`, `color`) require a real browser layout engine. jsdom does not provide one. Start an Express server with `buildBannerMiddleware` from Task 24. Set known fixture values through `BUILDBANNER_*` environment overrides, including `BUILDBANNER_CUSTOM_MODEL=test` and `BUILDBANNER_CUSTOM_REGION=us-east-1`. Serve a minimal HTML page that includes `<script src="buildbanner.min.js">`.
 
 Use Playwright (Chromium) to verify: (1) banner DOM is rendered inside Shadow DOM with `data-testid="buildbanner"`, (2) JSON response from `/buildbanner.json` includes `_buildbanner.version === 1`, both `sha` and `sha_full`, and `server_started`, (3) segments have correct `data-segment` attributes in canonical order, (4) SHA links to the correct GitHub commit URL using `sha_full`, (5) branch links to the correct tree URL, (6) removing `repo_url` from response causes SHA and branch to render as plain text (no `<a>` elements), (7) custom fields render in alphabetical order (`model` before `region`) with `data-segment="custom-model"` and `data-segment="custom-region"`, (8) dismiss button removes banner and `paddingTop` resets to 0, (9) polling updates banner in-place after configured interval (no flicker), (10) `BuildBanner.destroy()` removes banner and restores padding, (11) 500 from endpoint → no banner (no console error, page renders normally), (12) env-hide with matching environment → no banner, (13) CSS isolation — inject `* { font-family: "Comic Sans MS" !important; color: red !important; }` on host page, verify banner computed font-family is monospace and text color is not red, (14) push mode → `paddingTop` equals banner `offsetHeight`, (15) `tests.url` present → status segment is a clickable `<a>`. Create `playwright.config.js` in `tests/e2e/` configured for Chromium only (Firefox/WebKit are covered by the separate test harness project).
 
@@ -274,7 +274,7 @@ Finalize all three package configurations for publishing.
 
 **Node**: finalize `node/package.json` — `"name": "buildbanner-server"`, `"main": "index.js"`, `"exports"` map: `"."` → `index.js` (Express middleware re-export), `"./server"` → `server.js`, `"./koa"` → `koa.js`, `"./hono"` → `hono.js`. `"files"` includes `index.js`, `server.js`, `koa.js`, `hono.js`, `lib/`. Do NOT re-export the client — it is a separate package (`buildbanner` from `client/`). Finalize `client/package.json` `"files"` field listing `dist/`.
 
-**Ruby**: finalize `ruby/buildbanner.gemspec` with name, version, summary, description, authors, license MIT, files list, no runtime dependencies. Create `ruby/README.md` with Rack/Rails usage examples.
+**Ruby**: Finalize `ruby/buildbanner.gemspec` with the name, version, summary, description, authors, MIT license, and file list. Declare no runtime dependencies. Create `ruby/README.md` with Rack/Rails usage examples.
 
 Write `python/tests/test_packaging.py` covering: `import buildbanner` succeeds, `buildbanner_blueprint` importable, `BuildBannerMiddleware` importable from `buildbanner` and `buildbanner.django`, `buildbanner_wsgi` importable, version string present. Write `node/tests/packaging.test.js` covering: `require("buildbanner-server")` works, `require("buildbanner-server/server")` exports function, `require("buildbanner-server/koa")` exports function, `require("buildbanner-server/hono")` exports function, `package.json` has correct exports map and name `buildbanner-server`. Write `ruby/spec/packaging_spec.rb` covering: `require "buildbanner"` succeeds, `BuildBanner::Middleware` defined, gemspec has no runtime dependencies.
 
@@ -308,7 +308,7 @@ In `client/src/logger.js`, rename the `createLogger` parameter from `warnEnabled
 
 ## Task 40: Fix install instructions to use GitHub-based installs
 
-The docs currently say `npm install buildbanner`, `pip install buildbanner`, and `gem install buildbanner` as if the packages are published to registries. They are not. Update all install instructions across `docs/README.md`, `python/README.md`, `ruby/README.md`, and any other docs to use GitHub-based installation instead. For npm: `npm install github:diziet/buildbanner`. For pip: `pip install git+https://github.com/diziet/buildbanner.git#subdirectory=python`. For Ruby: point to the GitHub repo in the Gemfile. Update any code examples or quick-start sections accordingly.
+The packages are unpublished, so the documented commands `npm install buildbanner`, `pip install buildbanner`, and `gem install buildbanner` cannot install them from registries. Update all installation instructions in `docs/README.md`, `python/README.md`, `ruby/README.md`, and any other docs to install from GitHub. For npm, use `npm install github:diziet/buildbanner`. For pip, use `pip install git+https://github.com/diziet/buildbanner.git#subdirectory=python`. For Ruby, point the Gemfile to the GitHub repository. Update code examples and quick-start sections to match.
 
 ---
 
@@ -323,10 +323,10 @@ Running `cd python && pytest` produces a `DeprecationWarning` from `pytest_async
 Running `bundle install` or `bundle exec rspec` fails on Ruby 3.4+ with `undefined method 'untaint' for an instance of String (NoMethodError)` because the installed Bundler (1.17.2) uses `String#untaint`, which was removed in Ruby 3.4. Fix:
 
 1. Regenerate `ruby/Gemfile.lock` with a modern Bundler (>= 2.4). The existing lockfile was generated by Bundler 1.17.2, which causes modern Bundler to downgrade itself to 1.17.2, which then crashes on Ruby 3.4+ due to removed `String#untaint`. Delete `ruby/Gemfile.lock` and run `cd ruby && bundle install` to regenerate it with the current Bundler.
-2. Add a `ruby/.ruby-version` file specifying `>= 3.1` (or whatever the minimum supported Ruby is).
-3. Add a preflight check script (`ruby/scripts/check-env.sh` or a `Makefile` target) that verifies Ruby >= 3.1 and Bundler >= 2.4 are installed, and prints actionable error messages if not (e.g. `"ERROR: Bundler 1.17.2 is too old for Ruby 3.4+. Run: gem install bundler"`).
+2. Add `ruby/.ruby-version` with `>= 3.1` or the project's minimum supported Ruby version if it differs.
+3. Add a preflight check in `ruby/scripts/check-env.sh` or a `Makefile` target. Verify that Ruby >= 3.1 and Bundler >= 2.4 are installed. If either check fails, print an error that explains how to fix the problem (e.g. `"ERROR: Bundler 1.17.2 is too old for Ruby 3.4+. Run: gem install bundler"`).
 4. Document minimum requirements in `ruby/README.md`: Ruby >= 3.1, Bundler >= 2.4. Include the `gem install bundler` upgrade command.
-5. Add `logger` gem to `ruby/Gemfile` (or gemspec) as an explicit dependency. Ruby 3.4 warns that `logger` will be removed from default gems in Ruby 4.0. Adding it explicitly silences the warning: `"logger was loaded from the standard library, but will no longer be part of the default gems starting from Ruby 4.0.0"`.
+5. Add the `logger` gem as an explicit dependency in `ruby/Gemfile` or the gemspec. This suppresses the Ruby 3.4 warning about the removal of `logger` from the default gems in Ruby 4.0: `"logger was loaded from the standard library, but will no longer be part of the default gems starting from Ruby 4.0.0"`.
 6. Verify `cd ruby && bundle install && bundle exec rspec` succeeds on Ruby 3.4 with no warnings.
 
 ---
@@ -335,9 +335,9 @@ Running `bundle install` or `bundle exec rspec` fails on Ruby 3.4+ with `undefin
 
 Add a `Makefile` at the monorepo root with the following targets:
 
-- `install` — runs `npm install` at the root (covers JS workspaces), `cd python && pip install -e ".[test]"`, and `cd ruby && bundle install`. Single command to set up all three ecosystems.
+- `install` — runs `npm install` at the root for the JS workspaces, `cd python && pip install -e ".[test]"`, and `cd ruby && bundle install`.
 - `test` — runs all test suites: `npm test` (monorepo-level JS tests), `cd client && npm test`, `cd node && npm test`, `cd python && pytest`, `cd ruby && bundle exec rspec`.
-- `test-js` — runs only JS tests (monorepo + client + node).
+- `test-js` — runs only the JS tests for the monorepo, client, and node.
 - `test-python` — runs only `cd python && pytest`.
 - `test-ruby` — runs only `cd ruby && bundle exec rspec`.
 - `build` — runs `cd client && npm run build`.
@@ -349,12 +349,12 @@ Each target should print a short header (e.g. `==> Installing JS dependencies...
 
 ## Task 44: Color-coded SHA segment based on commit hash
 
-Add a feature to the client banner that derives a unique background color from the commit SHA and applies it to the SHA segment. This gives each deploy a visually distinct color, making it easy to tell at a glance whether two environments are running the same commit.
+Derive a unique background color from the commit SHA and apply it to the SHA segment in the client banner. Users can compare the colors to see whether two environments run the same commit.
 
-1. Create `client/src/sha-color.js` exporting `getShaColor(sha)`. Take the first 6 characters of the SHA and use them as a hex color (e.g. SHA `a1b2c3f...` → `#a1b2c3`). Adjust lightness to ensure readability against the banner's text color: for dark theme, ensure the color is light enough (min luminance threshold); for light theme, ensure it's dark enough. If `sha` is null or too short, return `null` (no color applied).
+1. Create `client/src/sha-color.js` exporting `getShaColor(sha)`. Use the first 6 characters of the SHA as a hex color (e.g. SHA `a1b2c3f...` becomes `#a1b2c3`). Adjust the lightness so the banner text remains readable. In the dark theme, make the color light enough to meet the minimum luminance threshold. In the light theme, make the color dark enough. If `sha` is null or too short, return `null` so no color is applied.
 2. In `client/src/dom.js` or the rendering logic, when the SHA segment is created, apply the derived color as a `background-color` on the SHA `<span>` via a CSS class with a CSS custom property (e.g. `--sha-color`) set on the element. Add the corresponding CSS rule inside the Shadow DOM stylesheet. Do not use inline `style=""` — use a class-based approach with the CSS custom property for CSP safety.
 3. Add a `data-sha-color` attribute (`"auto"` | `"off"`, default `"auto"`) to the config parser (Task 4) so users can disable this feature.
-4. Write `client/tests/sha-color.test.js` covering: 6-char hex SHAs produce valid CSS colors, same SHA always produces the same color, different SHAs produce different colors, null/short SHA returns null, luminance adjustment keeps colors readable on dark and light backgrounds, `data-sha-color="off"` disables the feature.
+4. In `client/tests/sha-color.test.js`, verify that 6-character hex SHAs produce valid CSS colors, the same SHA always produces the same color, and different SHAs produce different colors. Check that a null or short SHA returns null. Verify that the luminance adjustment keeps colors readable on dark and light backgrounds and that `data-sha-color="off"` disables the feature.
 
 ---
 
@@ -372,7 +372,7 @@ The Quick Start section in `docs/README.md` references `https://unpkg.com/buildb
 
 ### Bug
 
-When a page loads, there's a visible flash where the banner doesn't exist, then pops in after the `/buildbanner.json` fetch completes (~50-100ms gap). This is jarring on every page navigation.
+On every page load, the banner appears only after the `/buildbanner.json` request completes. The delay of ~50-100ms causes a visible flash.
 
 ### Fix
 
@@ -380,18 +380,18 @@ Render the `<build-banner>` custom element with a placeholder skeleton **synchro
 
 ### Implementation
 
-1. In `main.js` (or wherever the custom element is created), create and attach the `<build-banner>` element to the DOM **synchronously** at script load time — not inside a fetch `.then()` callback.
+1. In `main.js` or wherever the custom element is created, create and attach `<build-banner>` to the DOM **synchronously** when the script loads. Do not wait for a fetch `.then()` callback.
 
-2. The initial render shows an empty bar with the correct dimensions and background color (matching the current theme). No text, no loading spinner — just the colored strip at the correct position.
+2. Initially, render an empty bar at the banner's position and dimensions. Use the current theme's background color. Show no text or loading spinner.
 
 3. When the fetch resolves, update the element's shadow DOM content with the actual data (links, text, uptime counter).
 
-4. If the fetch fails, the empty bar either stays as-is (invisible thin line) or removes itself gracefully.
+4. If the fetch fails, either leave the empty bar unchanged as an invisible thin line or remove it without disrupting the page.
 
 ### Result
 
-- Zero layout shift — the bar is always there from first paint
-- No flash — background color matches immediately
+- The bar is present from first paint, so the layout does not shift.
+- The background color matches the theme immediately, so the banner does not flash.
 - Text fills in smoothly once data arrives
 
 ---
@@ -408,11 +408,11 @@ When a host app toggles between dark/light mode at runtime (e.g. via `data-theme
 
 2. **Priority**: `data-theme` attribute on `<html>` > `prefers-color-scheme` > default. If the host app sets `data-theme`, that takes precedence over the OS setting.
 
-3. **Update shadow DOM styles** in real-time when the theme changes — swap the CSS variables inside the shadow root.
+3. **Update shadow DOM styles** by changing the CSS variables in the shadow root as soon as the theme changes.
 
 ### Result
 
-Apps that toggle `data-theme="dark"` / `data-theme="light"` on `<html>` get automatic banner theme matching without any extra JS.
+The banner automatically matches the app's theme when the app switches between `data-theme="dark"` and `data-theme="light"` on `<html>`. The app needs no extra JS.
 
 ---
 
@@ -439,20 +439,20 @@ This way the initial CSS render already matches the host app's theme — zero fl
 
 ### Context
 
-The banner flashes on every page load because it waits for the `/buildbanner.json` fetch before rendering text. After the first load, we know what the banner should look like — cache it for instant rendering on subsequent loads.
+The banner flashes on every page load because it waits for `/buildbanner.json` before rendering text. Cache the banner after the first load so subsequent loads can render it immediately.
 
 ### Behavior
 
-1. **First visit ever** — fetch JSON, render banner, store rendered state (HTML content, theme, SHA) in localStorage under `buildbanner_cache` key.
+1. **First visit** — fetch the JSON, render the banner, and store its HTML content, theme, and SHA in localStorage under the `buildbanner_cache` key.
 
 2. **Subsequent visits** — script runs synchronously, reads `buildbanner_cache` from localStorage, immediately renders the cached banner content. Zero fetch wait, zero flash.
 
-3. **Background refresh** — after rendering from cache, still fetch `/buildbanner.json` in the background:
-   - If SHA matches cached SHA: update uptime silently, update cache. No visible change.
+3. **Background refresh** — after rendering the cached banner, fetch `/buildbanner.json` in the background:
+   - If the SHA matches the cached SHA, update the uptime and cache without a visible change.
    - If SHA differs (new deploy): re-render immediately with new data, update cache. User sees the banner update, which is correct.
-   - If fetch fails (server down, 404): keep showing cached data. Don't clear cache.
+   - If the fetch fails (e.g. the server is down or returns 404), continue to display the cached data. Do not clear the cache.
 
-4. **Cache key includes endpoint URL** — so different apps/ports don't share cache.
+4. **Include the endpoint URL in the cache key** so different apps or ports do not share a cache.
 
 ### Cache format
 
@@ -469,14 +469,14 @@ The banner flashes on every page load because it waits for the `/buildbanner.jso
 ### Safety
 
 - If localStorage is unavailable, fall back to normal fetch behavior.
-- If cached data is corrupt/unparseable, ignore it and fetch fresh.
-- Cache expires after 24 hours as a safety net (force fresh fetch).
-- Opt-in via `data-cache="true"` attribute on the script tag. Default is off (no caching).
+- If the cached data is corrupt or cannot be parsed, ignore it and fetch fresh data.
+- Expire the cache after 24 hours and force a fresh fetch.
+- Caching is off by default. Set `data-cache="true"` on the script tag to enable it.
 
 ### Files
 
-- `client/src/cache.js` — new module: read/write/validate localStorage cache
-- `client/src/main.js` — check cache before fetch, background refresh after render
+- `client/src/cache.js` — add a module to read, write, and validate the localStorage cache.
+- `client/src/main.js` — check the cache before fetching and refresh the data in the background after rendering.
 - Rebuild dist
 
 ---
@@ -525,28 +525,28 @@ Where `_hasCachedData` is a lightweight check: read the script element's `data-c
 ### Constraints
 
 - Only applies when `data-cache="true"` AND cache key exists in localStorage AND `document.body` exists
-- Without cache (first visit), behavior is unchanged — wait for DOMContentLoaded
-- Without `data-cache`, behavior is unchanged
-- `_autoInit` must still be idempotent (the existing `_getInstance()` guard handles this)
-- The `readCache` function already validates TTL, so stale entries won't trigger early render
+- If there is no cache entry (first visit), wait for DOMContentLoaded as before.
+- If the script omits `data-cache`, preserve the existing behavior.
+- `_autoInit` must remain idempotent. The existing `_getInstance()` guard prevents repeated initialization.
+- `readCache` already checks the TTL, so stale entries do not trigger an early render.
 
 ### Edge case: body not yet available
 
-If the script somehow loads in `<head>` (before `<body>` exists), `document.body` is null. In that case, fall back to DOMContentLoaded as before. The `createBannerHost` function already guards against this (line 363: `if (!document.body) return null`).
+If the script loads in `<head>` before `<body>` exists, `document.body` is null. Wait for DOMContentLoaded as before. `createBannerHost` already checks for a missing body on line 363 (`if (!document.body) return null`).
 
 ### Files
 
-- `client/src/main.js` — change auto-init logic to render immediately when cache is warm
-- `client/src/cache.js` — optionally add a `hasCacheEntry(endpoint)` fast-path that checks key existence without full JSON parse
+- `client/src/main.js` — update auto-init to render immediately when cached data is available.
+- `client/src/cache.js` — optionally add `hasCacheEntry(endpoint)` to check whether the key exists without parsing the full JSON.
 - Rebuild dist
 
 ### Tests
 
 - With warm cache + body available: banner renders synchronously at script parse time (no DOMContentLoaded wait)
 - With warm cache + no body: falls back to DOMContentLoaded
-- Without cache: falls back to DOMContentLoaded (unchanged)
-- With `data-cache="false"`: falls back to DOMContentLoaded (unchanged)
-- Banner content matches cached data; background refresh updates if stale
+- If no cached data is available, initialization waits for DOMContentLoaded as before.
+- With `data-cache="false"`, BuildBanner still falls back to DOMContentLoaded
+- The banner shows cached data. A background refresh updates the banner if the data is stale.
 
 ---
 
@@ -565,19 +565,19 @@ match or when there is no static-flow content to push.
 
 **Suggested path:**
 
-One approach is to sample the computed background color of `<html>` and
-`<body>` before applying the padding, and set a matching background on
-the root element so the padding area isn't a bare white strip. Another
-option is to detect when the page has no static-flow content (everything
-is fixed/absolute) and skip the padding entirely. A simpler fix would be
-to change the default to `push: false` since overlay mode works
-universally without side effects.
+One option is to read the computed background colors of `<html>` and
+`<body>` before adding padding. Set the root element's background to
+match the page so the padding does not expose a white strip. Another
+option is to skip padding when all content uses fixed or absolute
+positioning and nothing is in the normal document flow. A simpler fix
+would be to set the default to `push: false` because overlay mode
+works on all pages without side effects.
 
 **Tests:**
 
-- Push mode on a page with dark `<body>` background does not show a white strip
-- Push mode on a page with all fixed-position content does not create a visible gap
-- Explicit `data-push="false"` continues to skip padding entirely
+- Push mode does not show a white strip on a page with a dark `<body>` background
+- Push mode does not create a visible gap when all content uses fixed positioning
+- BuildBanner still skips all padding when `data-push="false"` is set explicitly
 
 ---
 
@@ -590,10 +590,10 @@ universally without side effects.
 
 The design spec (`buildbanner-design-spec.md:539`) says client polling sends
 `Cache-Control: no-cache` with each repeated fetch. `client/src/main.js:284` passes
-`isRefetch: true` to `fetchBannerData`, but `client/src/fetch.js` ignores `isRefetch`, and
-`client/src/` contains no `no-cache`. The test for this is commented out at
+`isRefetch: true` to `fetchBannerData`, but `client/src/fetch.js` ignores `isRefetch`.
+`client/src/` contains no `no-cache`. The test is commented out at
 `client/tests/fetch.test.js:121-127` with `// TODO: Re-enable when polling (Task 13) adds isRefetch
-support`. Found by reading the code on 2026-09-24; not run in a browser.
+support`. The 2026-09-24 code review found this issue without testing it in a browser.
 
 **Suggested path:**
 
@@ -603,8 +603,8 @@ because `client/tests/dist-fresh.test.js` compares it with a fresh build.
 
 **Tests:** `client/tests/fetch.test.js`
 
-- The re-enabled test passes: `Cache-Control` is `no-cache` when `isRefetch` is true.
-- The existing test that `Cache-Control` is absent on a first fetch still passes.
+- The re-enabled test passes. It checks that `Cache-Control` is `no-cache` when `isRefetch` is true.
+- The existing test still passes. It checks that the first fetch omits `Cache-Control`.
 - `make test-js` passes.
 
 ---
@@ -616,11 +616,11 @@ because `client/tests/dist-fresh.test.js` compares it with a fresh build.
 
 **Objective:**
 
-`python/buildbanner/core.py:272` `_warn_production_token` calls `logger.info` when
-`BUILDBANNER_ENVIRONMENT` is `production` and a token is set. The design spec asks for a warning:
-line 348 ("Log a warning if `environment=production` and token auth is enabled"), line 640 and
-line 738. The pass 3 docstring now describes the INFO call, so the comment and the code agree, but
-the spec does not.
+At `python/buildbanner/core.py:272`, `_warn_production_token` calls `logger.info` when
+`BUILDBANNER_ENVIRONMENT` is `production` and a token is set. The design spec requires a warning
+on line 348 ("Log a warning if `environment=production` and token auth is enabled"), line 640 and
+line 738. Pass 3 updated the docstring to describe the INFO call. The docstring now matches
+what the code does, but both differ from the spec.
 
 **Suggested path:**
 
@@ -651,8 +651,8 @@ been observed.
 
 **Suggested path:**
 
-Create the files in a per-run temporary directory (for example one from `fs.mkdtempSync`) and
-remove it after the suite. Resolved when no test in the file writes a fixed path under `/tmp`.
+Create a temporary directory for each run, for example with `fs.mkdtempSync`. Create the files there and
+remove the directory after the suite finishes. No test in the file should write to a fixed path under `/tmp`.
 
 **Tests:** `tests/static-example.test.js`
 
@@ -679,7 +679,7 @@ Remove the `TODO:` at `Makefile:97` in the same change.
 
 **Tests:**
 
-- Run `make clean` in a clean worktree; `git status --porcelain` prints nothing for tracked files.
+- Run `make clean` in a clean worktree. `git status --porcelain` prints nothing for tracked files.
 - `make test` passes.
 
 ---
@@ -691,8 +691,8 @@ Remove the `TODO:` at `Makefile:97` in the same change.
 
 **Objective:**
 
-The preamble of `tasks.md` calls the design spec the authoritative reference. The spec differs from
-the code in these places (seen 2026-09-24; pass 2 did not audit the whole spec):
+The `tasks.md` preamble names the design spec as the authoritative reference. The review on
+2026-09-24 found these differences between the spec and the code. Pass 2 did not cover the whole spec.
 
 - `### Enforcement` (line 654): a "CI size gate" and a size comment posted by CI on every PR. The
   repo has no CI; `client/scripts/check-size.js` runs through `npm run size`. The budget in
@@ -700,7 +700,7 @@ the code in these places (seen 2026-09-24; pass 2 did not audit the whole spec):
 - The Node example on line 493 uses `app.use(buildbanner())`. `node/index.js` exports
   `buildBannerMiddleware`, `buildBannerKoa` and `buildBannerHono`, as `docs/README.md` shows.
 - The "single file" package descriptions (lines 410, 466, 486, 506) and the `## Project Structure`
-  tree (line 773) predate the current layout; `client/src/` holds 18 JavaScript files.
+  tree (line 773) predate the current layout. `client/src/` contains 18 JavaScript files.
 - Line 214 quotes the duplicate-init message as
   `"[BuildBanner] Already initialized — skipping duplicate script."`. `client/src/main.js:178` logs
   `"[BuildBanner] Already initialized, skipping"`.
@@ -733,8 +733,8 @@ documents neither attribute.
 
 **Suggested path:**
 
-Add both attributes to the attribute table in `docs/configuration.md`, with the accepted values
-and defaults read from `client/src/config.js`. Keep every phrase `tests/docs.test.js` asserts on.
+Add both attributes to the attribute table in `docs/configuration.md`. Use the accepted values
+and defaults from `client/src/config.js`. Keep every phrase that `tests/docs.test.js` checks for.
 
 **Tests:**
 
@@ -749,15 +749,15 @@ and defaults read from `client/src/config.js`. Keep every phrase `tests/docs.tes
 
 **Objective:**
 
-The comment at `client/src/clipboard.js:7-8` says that under a strict CSP that blocks inline
-styles, the off-screen textarea may show for a moment. `_execCommandCopy` sets the styles through
-`element.style`, which CSP may not restrict. Reported, not verified in a browser; pass 3 kept the
-claim.
+The comment at `client/src/clipboard.js:7-8` says the off-screen textarea may appear briefly
+when a strict CSP blocks inline styles. `_execCommandCopy` sets the styles through
+`element.style`, which CSP may not restrict. Pass 3 kept the claim. The report did not verify
+it in a browser.
 
 **Suggested path:**
 
-Check the behavior in a browser under a `style-src` policy without `'unsafe-inline'`, and record
-the date and result. Resolved when the comment states the observed behavior.
+Check the behavior in a browser under a `style-src` policy without `'unsafe-inline'`. Record
+the date and result. Update the comment to describe the behavior you observed.
 
 **Tests:**
 
@@ -779,8 +779,8 @@ lane did not exercise the skip path.
 
 **Suggested path:**
 
-Add a tooling test that pushes a feature branch from a fixture clone without those directories,
-and asserts that the push succeeds and prints the skip message. Resolved when that test passes.
+Add a tooling test that pushes a feature branch from a fixture clone without those directories.
+Check that the push succeeds and prints the skip message. The task is complete when the test passes.
 
 **Tests:** `tests/tooling/test_hooks.py`
 
@@ -801,10 +801,10 @@ and asserts that the push succeeds and prints the skip message. Resolved when th
 
 **Suggested path:**
 
-Needs the owner's decision: which Ruby version to pin, and how the Studio installs it (the devops
-`Brewfile` installs the unversioned formula). Do not change the pin or `ruby/.ruby-version` until
-the owner records the decision here. Resolved when the `Makefile`, `ruby/.ruby-version` and
-`make doctor` name the same version.
+The owner must choose which Ruby version to pin and how the Studio installs it. The devops
+`Brewfile` installs the unversioned formula. Do not change the pin or `ruby/.ruby-version` until
+the owner records the decision here. The task is complete when the `Makefile`, `ruby/.ruby-version`
+and `make doctor` name the same version.
 
 **Tests:**
 
@@ -828,9 +828,9 @@ the owner records the decision here. Resolved when the `Makefile`, `ruby/.ruby-v
 
 **Suggested path:**
 
-Needs the owner's decision: whether to pin these versions and how (for example a lock file), and
-whether to move from `httpx` to `httpx2`. Do not change the extra until the owner records the
-decision here.
+The owner must decide whether to pin these versions and how to do so, for example with a lock file.
+The owner must also decide whether to switch from `httpx` to `httpx2`. Do not change the extra
+until the owner records the decision here.
 
 **Tests:**
 
@@ -847,7 +847,7 @@ decision here.
 
 - The report-only watcher that re-runs the gate on each new `origin/main` commit is not built
   (`TODO:` at `Makefile:112`).
-- `test-tooling` is the slowest gate stage, 34 s to 65 s on the Studio depending on load.
+- `test-tooling` is the slowest gate stage. It takes 34 s to 65 s on the Studio depending on load.
   pytest-xdist was not added.
 - `tests/e2e/smoke.test.js` (Playwright) never runs in the gate. `check_gate_wiring.py` exempts it,
   because `make deps` installs no browser.
@@ -883,19 +883,19 @@ the middleware logged `BuildBanner: request failed: boom from the host app`. In 
 `config.middleware.use` puts the middleware inside the exception handlers, so a controller error
 would reach the browser as a 200. That was not run in Rails.
 
-Checked 2026-09-24 by reading the code: the passthrough specs in
-`ruby/spec/buildbanner_spec.rb:280-292` use an inner app that returns `ok` and never raises, and
+The 2026-09-24 code review found that the passthrough specs in
+`ruby/spec/buildbanner_spec.rb:280-292` use an inner app that returns `ok` and never raises.
 `python/buildbanner/wsgi.py:29` and `node/koa.js:20` call the host app outside their `try`. The
-report did not read the other helpers (`node/index.js`, `node/hono.js`,
+review did not cover the other helpers (`node/index.js`, `node/hono.js`,
 `python/buildbanner/flask.py`, `python/buildbanner/fastapi.py`, `python/buildbanner/django.py`).
 
 **Suggested path:**
 
-Write the failing spec first: an inner app that raises on a path other than the banner path, and
-confirm that the current code returns the 200 fallback. Resolved when that exception reaches the
-caller unchanged, as it does in `wsgi.py` and `koa.js`, and a failure while serving the banner
-path still returns the 200 fallback. Check the other helpers for the same pattern in the same
-change.
+First, write a failing spec with an inner app that raises on a path other than the banner path.
+Confirm that the current code returns the 200 fallback. The exception must reach the caller
+unchanged, as it does in `wsgi.py` and `koa.js`. A failure while serving the banner path must
+still return the 200 fallback. In the same change, check whether the other helpers also catch
+exceptions from the host app.
 
 **Tests:** `ruby/spec/buildbanner_spec.rb`
 
@@ -912,20 +912,20 @@ change.
 **Objective:**
 
 PR #64 added `data-sha-color` and `data-cache` to the attribute list in `docs/configuration.md`,
-which Task 58 asked for. Two other places still omit them:
+as Task 58 requested. Two other places still omit both attributes.
 
-- The data-attribute table in `buildbanner-design-spec.md` (lines 180-191) has no
-  `data-sha-color` or `data-cache` row. It has no `data-manual` row either; line 196 mentions
-  `data-manual` only in a code comment (checked 2026-09-24 by reading the spec).
+- The data-attribute table in `buildbanner-design-spec.md` (lines 180-191) has no rows for
+  `data-sha-color`, `data-cache` or `data-manual`. Line 196 mentions `data-manual` only in a
+  code comment. The 2026-09-24 review confirmed this by reading the spec.
 - `docs/configuration.md:120` says "Every data attribute is also an `init()` option", but the
   `BuildBanner.init({...})` example below it (lines 123-139) has no `shaColor` or `cache` key.
   `_validateConfig` in `client/src/config.js` validates both keys (lines 112-113).
 
 **Suggested path:**
 
-Add the rows and the keys, with the defaults and values from `DEFAULT_CONFIG` and
-`VALID_SHA_COLOR` in `client/src/config.js`. The spec's statements that contradict the code are
-Task 57's.
+Add the missing rows and keys. Use the defaults and values from `DEFAULT_CONFIG` and
+`VALID_SHA_COLOR` in `client/src/config.js`. Leave corrections to spec statements that
+contradict the code to Task 57.
 
 **Tests:**
 
@@ -972,12 +972,12 @@ preamble gives the same rule as a convention; leave it to the owner.
 
 **Objective:**
 
-The audit changed the comments in these tests to say what the asserts check. Each test name still
-promises more:
+The audit updated the test comments to describe what the assertions check. Each test name still
+describes behavior the test does not verify.
 
-- `client/tests/accessibility.test.js:56` "status change updates live region content": the asserts
-  check that the live region exists with `role="status"` and `aria-live="polite"` (lines 65-67).
-  No assert reads the region's text.
+- `client/tests/accessibility.test.js:56` "status change updates live region content": the test
+  checks that the live region exists with `role="status"` and `aria-live="polite"` (lines 65-67).
+  No assertion checks the region's text.
 - `client/tests/accessibility.test.js:85` "uptime tick does not update live region": no timer is
   advanced, so the `setInterval` in `startUptimeTicker` (`client/src/time.js`) never runs. The
   test re-renders the same data and checks that the region has no `role`, as the test above it at
@@ -989,12 +989,12 @@ promises more:
   outside the repo, that jsdom turns an Enter keydown, a Space keyup or a Space keydown into no
   click.
 - `client/tests/main.test.js:308` "warm cache + body available: renders synchronously at parse
-  time": `vi.waitFor` (lines 322-327) retries until the sha segment reads "cached1", so a render
-  after the import returns also passes. The fetch mock returns the same data as the cache, so
-  "cached1" does not show that the render came from the cache.
-- `client/tests/polling.test.js:203` "stopPolling removes visibility listener": the assert (no
-  fetch after a `visibilitychange`) also holds with the listener attached, because `stopPolling`
-  sets `state.stopped` and `_onVisibilityChange` returns early when it is set
+  time": `vi.waitFor` (lines 322-327) retries until the sha segment reads "cached1". The test
+  therefore passes even if the banner renders after the import returns. The fetch mock returns
+  the same data as the cache, so "cached1" cannot identify the data source.
+- `client/tests/polling.test.js:203` "stopPolling removes visibility listener": the test checks
+  that no fetch follows a `visibilitychange`. This check passes even if the listener stays attached.
+  `stopPolling` sets `state.stopped`, which makes `_onVisibilityChange` return early
   (`client/src/polling.js`).
 - `client/tests/polling.test.js:251` "failed poll does not flicker banner (banner DOM remains
   present)": the asserts check a `div` the test creates itself. `startPolling` has no reference to
@@ -1002,8 +1002,8 @@ promises more:
 - `client/tests/push.test.js:130` "dismiss callback triggers _teardown which calls removePush":
   the test calls `removePush` directly. No dismiss callback or `_teardown` runs.
 - `client/tests/time.test.js:141` "self-cleans when element is removed from DOM": the text is
-  still "sentinel" 60 s after removal. That also holds if the interval keeps running and skips a
-  disconnected element; nothing checks that the interval was cleared.
+  still "sentinel" 60 s after removal. The text also stays unchanged if the interval keeps running
+  and skips disconnected elements. The test never checks whether the interval was cleared.
 
 **Suggested path:**
 
@@ -1025,32 +1025,32 @@ or rename the test to what it checks. Do not change `client/src/`.
 
 **Objective:**
 
-The audit changed the docstrings and comments in these tests to say what the asserts check. Each
-test name still promises more:
+The audit updated the test docstrings and comments to describe what the assertions check. Each
+test name still describes behavior the test does not verify.
 
 - `python/tests/test_core.py:67` `test_server_started_is_iso_string`: asserts only that
   `server_started` contains a `T`. `ruby/spec/buildbanner_spec.rb` parses the value with
   `Time.iso8601`.
 - `python/tests/test_core.py:196` `test_extras_raises_omits_extras` and
-  `python/tests/test_fastapi.py:113` `test_extras_failure_omits_extras`: the asserts hold for a
-  response with only `_buildbanner`. The catch-all in `get_banner_data`
-  (`python/buildbanner/core.py`) returns `{'_buildbanner': {'version': 1}}` for any exception. Run
-  2026-09-24 on a copy of the base outside the repo: both tests still pass with the extras
-  `try/except` removed.
+  `python/tests/test_fastapi.py:113` `test_extras_failure_omits_extras`: both tests pass when the
+  response contains only `_buildbanner`. The catch-all in `get_banner_data`
+  (`python/buildbanner/core.py`) returns `{'_buildbanner': {'version': 1}}` for any exception.
+  On 2026-09-24, both tests still passed after removal of the extras `try/except` from a copy
+  of the base outside the repo.
 - `tests/parity/test_python.py:250` `test_null_fields_omitted`: `_make_git_side_effect` replaces
-  `branch_output=None` and `remote_output=None` with the defaults, so only `git log` fails. Run
-  2026-09-24: `get_banner_data()` returned `branch` and `repo_url`, and no `sha`. The test checks
-  only `sha`, `branch` and `repo_url`, each "absent or not None".
-- `tests/parity/node.test.js:208` "null top-level fields are omitted from response": checks the
-  same three fields. With every git call failing, `node/lib/core.js` also leaves `sha_full`,
-  `commit_date`, `deployed_at`, `app_name`, `environment`, `port` and `custom` null, and none of
-  those is checked.
+  `branch_output=None` and `remote_output=None` with the defaults, so only `git log` fails. In
+  the 2026-09-24 run, `get_banner_data()` returned `branch` and `repo_url` but omitted `sha`.
+  The test checks only that `sha`, `branch` and `repo_url` are each "absent or not None".
+- `tests/parity/node.test.js:208` "null top-level fields are omitted from response": the test checks
+  the same three fields. When every git call fails, `node/lib/core.js` also leaves `sha_full`,
+  `commit_date`, `deployed_at`, `app_name`, `environment`, `port` and `custom` null. The test
+  checks none of those fields.
 
 **Suggested path:**
 
-Parse `server_started` with `datetime.fromisoformat`. In the extras tests, assert a git-derived
-field such as `sha` next to the missing extras. In both null-field tests, make every git command
-fail and assert that no top-level value is `None`/`null`. Do not change the code under test.
+Parse `server_started` with `datetime.fromisoformat`. In the extras tests, check that the response
+includes a git-derived field such as `sha` and omits extras. In both null-field tests, make every git
+command fail and check that no top-level value is `None`/`null`. Do not change the code under test.
 
 **Tests:** `python/tests/test_core.py`, `python/tests/test_fastapi.py`,
 `tests/parity/test_python.py`, `tests/parity/node.test.js`

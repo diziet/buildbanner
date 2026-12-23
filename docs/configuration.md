@@ -1,6 +1,6 @@
 # Configuration Reference
 
-BuildBanner reads its configuration from HTML `data-*` attributes and from the options passed to `init()`. An `init()` option wins over the matching data attribute.
+BuildBanner reads its configuration from HTML `data-*` attributes and the options passed to `init()`. An `init()` option overrides the matching data attribute.
 
 ## Configuration Precedence
 
@@ -33,13 +33,13 @@ All attributes are set on the `<script>` tag that loads BuildBanner:
 
 - **Default:** `/buildbanner.json`
 - **Type:** URL path or full URL
-- **Description:** The JSON endpoint that the client fetches build information from. A relative path is resolved against the page origin.
+- **Description:** The JSON endpoint the client uses to fetch build information. The client resolves relative paths against the page origin.
 
 ### `data-position`
 
 - **Default:** `top`
 - **Values:** `top`, `bottom`
-- **Description:** Where the banner appears. `top` inserts it as the first child of `<body>`; `bottom` appends it as the last child.
+- **Description:** Where the banner appears. `top` inserts the banner as the first child of `<body>`. `bottom` appends it as the last child.
 
 ### `data-theme`
 
@@ -71,7 +71,7 @@ data-env-hide="production,staging"
 - **Default:** `28`
 - **Type:** Integer (pixels)
 - **Range:** 24 to 48
-- **Description:** The banner height in pixels. A value outside the range is clamped to the nearest bound without a warning. To see the diagnostic logs when a setting seems wrong, set `data-debug="true"`.
+- **Description:** The banner height in pixels. The client clamps values outside the range to the nearest bound without a warning. Set `data-debug="true"` to see diagnostic logs when a setting seems wrong.
 
 ### `data-debug`
 
@@ -83,13 +83,13 @@ data-env-hide="production,staging"
 
 - **Default:** `0`
 - **Type:** Integer (seconds)
-- **Description:** The interval between fetches of the endpoint. `0` means one fetch on load. Polling keeps the tests, build, uptime and custom fields current. It pauses while the tab is in the background.
+- **Description:** The interval between fetches of the endpoint. With `0`, the client fetches once on load. Polling updates the tests, build, uptime and custom fields. It pauses while the tab is in the background.
 
 ### `data-push`
 
 - **Default:** `true`
 - **Type:** Boolean
-- **Description:** When `true`, the client adds padding equal to the banner height to `<html>`, which moves the app content down. When `false`, the banner is a sticky overlay on top of the content. If `<html>` already has a non-zero padding, push mode falls back to the overlay.
+- **Description:** When this setting is `true`, the client adds padding equal to the banner height to `<html>`. The padding moves the app content down. When this setting is `false`, the banner appears as a sticky overlay on top of the content. If `<html>` already has non-zero padding, push mode falls back to overlay mode.
 
 ### `data-token`
 
@@ -107,13 +107,13 @@ data-env-hide="production,staging"
 
 - **Default:** `auto`
 - **Values:** `auto`, `off`
-- **Description:** With `auto`, the background color of the SHA segment is computed from the first 6 hex digits of the commit SHA and adjusted for the theme. `off` turns the color off.
+- **Description:** With `auto`, the client computes the SHA segment's background color from the first 6 hex digits of the commit SHA and adjusts it for the theme. `off` turns the color off.
 
 ### `data-cache`
 
 - **Default:** `false`
 - **Type:** Boolean
-- **Description:** When `true`, the client stores the last banner response for each endpoint in localStorage. On a later page load, it renders the banner from a stored entry that has not expired, then fetches the endpoint in the background. See [security.md](security.md) for the storage key and the expiry.
+- **Description:** When this setting is `true`, the client stores the last banner response for each endpoint in localStorage. On a later page load, if the stored entry has not expired, the client renders the banner from that entry and then fetches the endpoint in the background. See [security.md](security.md) for the storage key and expiry.
 
 ## Programmatic Options
 
@@ -149,11 +149,11 @@ BuildBanner.init({
 
 - **Default:** `[]`
 - **Programmatic only**
-- **Description:** An array of host patterns for self-hosted Git servers. Each object has `host` (a hostname string) and `kind` (`"github"`, `"gitlab"`, or `"bitbucket"`). With a matching pattern, the banner links the commit and the branch on that server.
+- **Description:** An array of host patterns for self-hosted Git servers. Each object has a `host` field containing a hostname string and a `kind` field set to `"github"`, `"gitlab"`, or `"bitbucket"`. If a pattern matches, the banner links to the commit and branch on that server.
 
 ## Server-Side Environment Variables
 
-Server helpers read these environment variables at startup. A variable that is set wins over the value detected from git:
+Server helpers read these environment variables at startup. Each variable you set overrides the corresponding value detected from Git:
 
 | Variable | Description | Example |
 |----------|-------------|---------|
@@ -170,7 +170,7 @@ Server helpers read these environment variables at startup. A variable that is s
 
 ### Custom Environment Variables
 
-Every `BUILDBANNER_CUSTOM_*` variable is added to the `custom` object. Its key is the suffix after `BUILDBANNER_CUSTOM_`, lowercased:
+Server helpers add every `BUILDBANNER_CUSTOM_*` variable to the `custom` object. They use the lowercase suffix after `BUILDBANNER_CUSTOM_` as the key:
 
 ```bash
 export BUILDBANNER_CUSTOM_REGION=us-east-1      # custom.region
