@@ -5,17 +5,17 @@
 These tests check that the three server helpers (Node, Python, Ruby) produce **identical JSON output** for the same input. "Same input" means:
 
 - The same `shared/test_fixtures.json` fixture data
-- The same mocked git subprocess responses
+- The same mocked responses from Git subprocesses
 - The same `BUILDBANNER_CUSTOM_*` environment variables
 
 "Same output" means the resulting JSON has:
 
 - Identical `repo_url` values for all URL sanitization cases
 - Identical `branch` values for all branch detection cases
-- Identical conversion of custom fields to strings (integers become strings, nulls are omitted)
+- All three helpers convert custom fields to strings in the same way. They convert integers to strings and omit null values.
 - `_buildbanner.version` is always `1`
-- Both `sha` (7 chars) and `sha_full` (40 chars) are emitted
-- `BUILDBANNER_CUSTOM_*` env vars produce identical `custom` maps (lowercased suffix keys)
+- Each helper returns both `sha` (7 characters) and `sha_full` (40 characters).
+- `BUILDBANNER_CUSTOM_*` environment variables produce identical `custom` maps. Each helper converts the suffix to lowercase and uses it as the key.
 - The same top-level field names and JSON structure
 
 ## Running each language's parity suite
@@ -56,4 +56,4 @@ bundle exec --gemfile=ruby/Gemfile rspec tests/parity/ruby_parity_spec.rb
 
 ## Shared fixtures
 
-All three suites load `shared/test_fixtures.json`, so a fixture case added there becomes a test case in all three languages.
+All three suites load `shared/test_fixtures.json`. Each fixture you add there becomes a test case in all three languages.
