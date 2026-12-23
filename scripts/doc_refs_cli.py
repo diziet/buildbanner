@@ -126,7 +126,7 @@ def is_test_path(relative: str) -> bool:
 
 
 class ProgramIndex:
-    """Lazily parses a repo's Python files and answers which program defines what."""
+    """Parse the repo's Python files on demand to identify each program's flags and subcommands."""
 
     def __init__(self, root: Path) -> None:
         """Read console scripts from pyproject.toml; parse modules on demand."""
@@ -142,7 +142,7 @@ class ProgramIndex:
             self.console_scripts = {str(k): str(v) for k, v in scripts.items()}
 
     def _tree(self, path: Path) -> ast.Module | None:
-        """Parse a file once; None when it is not valid Python."""
+        """Parse each file once. Return None if the file contains invalid Python."""
         if path not in self._trees:
             try:
                 self._trees[path] = ast.parse(path.read_text(encoding="utf-8"))
@@ -187,7 +187,7 @@ class ProgramIndex:
         return [p for p in found if p is not None]
 
     def _python_program(self, label: str, entry: Path) -> Program:
-        """Union the definitions of an entry file and every repo module it imports."""
+        """Combine flags and subcommands from the entry file and all repo modules it imports."""
         flags, subcommands = set(BUILTIN_FLAGS), set()
         queue, seen = [entry], {entry}
         while queue:
@@ -212,18 +212,18 @@ class ProgramIndex:
         return self._programs[key]
 
     def console(self, name: str) -> Program | None:
-        """Return the program behind a pyproject console script, or None."""
+        """Return the program for a pyproject console script or None if its entry file cannot be resolved."""
         target = self.console_scripts.get(name)
         entry = self.module_file(target.split(":")[0]) if target else None
         return self._program(name, entry) if entry else None
 
     def module(self, dotted: str) -> Program | None:
-        """Return the program `python -m <dotted>` runs, or None outside the repo."""
+        """Return the program `python -m <dotted>` runs. Return None if the module is outside the repo."""
         entry = self.module_file(f"{dotted}.__main__") or self.module_file(dotted)
         return self._program(f"python -m {dotted}", entry) if entry else None
 
     def script(self, relative: str) -> Program:
-        """Return the program for a repo script: Python by AST, others by text."""
+        """Return the program for a repo script. Read the AST for Python and the text for other scripts."""
         path = self.root / relative
         if path.suffix == ".py":
             return self._program(relative, path)
