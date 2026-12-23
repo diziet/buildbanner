@@ -1,4 +1,4 @@
-"""FastAPI/Starlette integration tests for buildbanner.fastapi module."""
+"""FastAPI/Starlette integration tests for buildbanner.fastapi."""
 
 import json
 import logging
@@ -17,14 +17,14 @@ from tests.conftest import (
 
 
 def _reload_fastapi(**env_overrides):
-    """Reload core and fastapi modules, return BuildBannerMiddleware class."""
+    """Reload buildbanner.core and buildbanner.fastapi, then return the BuildBannerMiddleware class."""
     return reload_adapter(
         'buildbanner.fastapi', 'BuildBannerMiddleware', **env_overrides,
     )
 
 
 def _health(request: Request) -> PlainTextResponse:
-    """Simple health endpoint for testing pass-through."""
+    """Health endpoint for testing whether the middleware forwards requests to the app."""
     return PlainTextResponse('ok')
 
 
@@ -38,7 +38,7 @@ class TestHappyPath:
     """Happy-path FastAPI/Starlette tests."""
 
     def test_returns_200_with_json(self):
-        """GET /buildbanner.json returns 200 with JSON body."""
+        """GET /buildbanner.json returns 200 with a JSON body."""
         with patch('subprocess.run', side_effect=make_git_side_effect()):
             cls = _reload_fastapi()
             app = _create_app(cls)
@@ -62,7 +62,7 @@ class TestHappyPath:
         assert resp.headers.get('cache-control') == 'no-store'
 
     def test_content_type_json(self):
-        """Response Content-Type is application/json."""
+        """The response Content-Type is application/json."""
         with patch('subprocess.run', side_effect=make_git_side_effect()):
             cls = _reload_fastapi()
             app = _create_app(cls)
@@ -73,7 +73,7 @@ class TestHappyPath:
         assert 'application/json' in resp.headers.get('content-type', '')
 
     def test_sha_and_sha_full_present(self):
-        """Response includes both sha (7-char) and sha_full (40-char)."""
+        """The response includes sha (7 characters) and sha_full (40 characters)."""
         with patch('subprocess.run', side_effect=make_git_side_effect()):
             cls = _reload_fastapi()
             app = _create_app(cls)
@@ -111,9 +111,9 @@ class TestExtras:
         assert data['custom']['model'] == 'gpt-4'
 
     def test_extras_failure_omits_extras(self):
-        """Extras callback that raises is caught.
+        """buildbanner catches exceptions from the extras callback.
 
-        The response is 200 with _buildbanner version 1 and no tests key.
+        The response has status 200 and includes _buildbanner version 1 but omits the tests key.
         """
         def bad_extras():
             raise RuntimeError('extras boom')
@@ -135,7 +135,7 @@ class TestTokenAuth:
     """Token authentication tests."""
 
     def test_valid_token_returns_200(self):
-        """Valid Bearer token returns 200."""
+        """The endpoint returns 200 for a valid Bearer token."""
         with patch('subprocess.run', side_effect=make_git_side_effect()):
             cls = _reload_fastapi()
             app = _create_app(cls, token=VALID_TEST_TOKEN)
@@ -149,7 +149,7 @@ class TestTokenAuth:
         assert resp.status_code == 200
 
     def test_invalid_token_returns_401(self):
-        """Invalid Bearer token returns 401."""
+        """The endpoint returns 401 for an invalid Bearer token."""
         with patch('subprocess.run', side_effect=make_git_side_effect()):
             cls = _reload_fastapi()
             app = _create_app(cls, token=VALID_TEST_TOKEN)
@@ -163,7 +163,7 @@ class TestTokenAuth:
         assert resp.status_code == 401
 
     def test_missing_token_returns_401(self):
-        """Missing token header returns 401."""
+        """The endpoint returns 401 when the token header is missing."""
         with patch('subprocess.run', side_effect=make_git_side_effect()):
             cls = _reload_fastapi()
             app = _create_app(cls, token=VALID_TEST_TOKEN)
@@ -175,10 +175,10 @@ class TestTokenAuth:
 
 
 class TestCustomEnvVars:
-    """BUILDBANNER_CUSTOM_* env var tests."""
+    """Tests for BUILDBANNER_CUSTOM_* environment variables."""
 
     def test_custom_env_vars_appear_in_response(self):
-        """BUILDBANNER_CUSTOM_MODEL env var appears as custom.model."""
+        """The response includes the value of BUILDBANNER_CUSTOM_MODEL as custom.model."""
         with patch('subprocess.run', side_effect=make_git_side_effect()):
             cls = _reload_fastapi(BUILDBANNER_CUSTOM_MODEL='gpt-4o')
             app = _create_app(cls)
@@ -191,7 +191,7 @@ class TestCustomEnvVars:
 
 
 class TestPassThrough:
-    """Non-matching requests pass through to underlying app."""
+    """The middleware forwards non-matching requests to the underlying app."""
 
     def test_non_matching_path_passes_through(self):
         """Requests to other paths reach the underlying app."""
@@ -214,7 +214,7 @@ class TestPassThrough:
         client = TestClient(app, raise_server_exceptions=False)
         resp = client.post('/buildbanner.json')
 
-        # POST passes through to underlying app which has no POST route
+        # The middleware forwards the POST request to the underlying app, which has no POST route.
         assert resp.status_code in (404, 405)
 
 
@@ -222,7 +222,7 @@ class TestDetachedHead:
     """Detached HEAD tests."""
 
     def test_detached_head_with_tag(self):
-        """Detached HEAD falls back to tag name."""
+        """When HEAD is detached and the commit has a tag, branch contains the tag name."""
         with patch('subprocess.run', side_effect=make_git_side_effect(
             branch_output='HEAD', tag_output='v1.0.0',
         )):
@@ -236,7 +236,7 @@ class TestDetachedHead:
         assert data['branch'] == 'v1.0.0'
 
     def test_detached_head_without_tag(self):
-        """Detached HEAD without tag omits branch field."""
+        """When HEAD is detached and the commit has no tag, the response omits branch."""
         with patch('subprocess.run', side_effect=make_git_side_effect(
             branch_output='HEAD', tag_output=None,
         )):
