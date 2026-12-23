@@ -20,12 +20,12 @@ if [ -z "$SHA" ] && [ -n "$SHA_FULL" ]; then
   SHA="$(printf '%s' "$SHA_FULL" | cut -c1-7)"
 fi
 
-# Escape JSON-special characters in a string value
+# Escape special characters in a JSON string
 json_escape() {
   printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/	/\\t/g'
 }
 
-# Build custom fields from BUILDBANNER_CUSTOM_* env vars
+# Build custom fields from BUILDBANNER_CUSTOM_* environment variables
 build_custom_json() {
   custom_entries=""
   for var in $(env | grep '^BUILDBANNER_CUSTOM_' | cut -d= -f1); do
@@ -45,7 +45,7 @@ build_custom_json() {
 
 CUSTOM_JSON="$(build_custom_json)"
 
-# Helper: format a value as escaped JSON string or null
+# Print an escaped JSON string if the value is nonempty. Otherwise, print null.
 json_str_or_null() {
   if [ -n "$1" ]; then
     printf '"%s"' "$(json_escape "$1")"
@@ -54,7 +54,7 @@ json_str_or_null() {
   fi
 }
 
-# Build JSON parts
+# Build the JSON object
 JSON="{"
 JSON="${JSON}\"_buildbanner\":{\"version\":1}"
 JSON="${JSON},\"sha\":$(json_str_or_null "$SHA")"
