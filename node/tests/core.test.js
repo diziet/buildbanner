@@ -24,7 +24,7 @@ function makeGitLogOutput() {
   return `${FAKE_SHA_FULL} ${FAKE_SHA_SHORT} ${FAKE_COMMIT_DATE}`;
 }
 
-/** Create a mock execSync with configurable git responses. */
+/** Create a mock execSync with configurable responses to Git commands. */
 function mockGit(overrides = {}) {
   const defaults = {
     'git log': makeGitLogOutput(),
@@ -54,7 +54,7 @@ function mockGitFail() {
 
 let savedBuildbannerEnv = {};
 
-/** Clear BUILDBANNER_ env vars and set overrides. */
+/** Clear environment variables whose names start with BUILDBANNER_ and set overrides. */
 function setEnv(overrides = {}) {
   for (const key of Object.keys(process.env)) {
     if (key.startsWith('BUILDBANNER_')) {
@@ -102,7 +102,7 @@ describe('core — happy path', () => {
     expect(typeof data.server_started).toBe('string');
   });
 
-  it('sha is 7 chars and sha_full is 40 chars', () => {
+  it('sha has 7 characters and sha_full has 40 characters', () => {
     mockGit();
     const data = createBanner().getBannerData();
 
@@ -119,8 +119,8 @@ describe('core — happy path', () => {
   });
 });
 
-describe('core — env var overrides', () => {
-  it('env vars override git values', () => {
+describe('core — environment variable overrides', () => {
+  it('environment variables override Git values', () => {
     mockGit();
     setEnv({
       BUILDBANNER_SHA: 'ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00',
@@ -167,7 +167,7 @@ describe('core — env var overrides', () => {
     expect(data.environment).toBe('staging');
   });
 
-  it('BUILDBANNER_PORT maps to port as integer', () => {
+  it('BUILDBANNER_PORT sets port to an integer', () => {
     mockGit();
     setEnv({ BUILDBANNER_PORT: '3000' });
     const data = createBanner().getBannerData();
@@ -206,7 +206,7 @@ describe('core — custom fields', () => {
     });
   });
 
-  it('custom integer value is stringified', () => {
+  it('converts an integer in custom to a string', () => {
     mockGit();
     const data = createBanner({
       extras: () => ({ custom: { count: 42 } }),
@@ -214,7 +214,7 @@ describe('core — custom fields', () => {
     expect(data.custom.count).toBe('42');
   });
 
-  it('custom null value is omitted', () => {
+  it('omits a custom field when its value is null', () => {
     mockGit();
     const data = createBanner({
       extras: () => ({ custom: { keep: 'yes', drop: null } }),
@@ -225,7 +225,7 @@ describe('core — custom fields', () => {
 });
 
 describe('core — extras callback', () => {
-  it('extras callback merges custom (extras wins on conflict)', () => {
+  it('merges custom fields and uses the value from extras when fields conflict', () => {
     mockGit();
     setEnv({
       BUILDBANNER_CUSTOM_MODEL: 'env-model',
@@ -239,7 +239,7 @@ describe('core — extras callback', () => {
     expect(data.custom.flavor).toBe('vanilla');
   });
 
-  it('extras that throws returns response without extras, logged once', () => {
+  it('omits extras from the response and logs the error once when extras throws', () => {
     mockGit();
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const banner = createBanner({
@@ -257,7 +257,7 @@ describe('core — extras callback', () => {
 });
 
 describe('core — URL sanitization', () => {
-  it('passes all fixture cases', () => {
+  it('_sanitizeUrl returns the expected value for every fixture', () => {
     for (const fixture of FIXTURES.url_sanitization) {
       const result = _sanitizeUrl(fixture.input);
       expect(result).toBe(fixture.expected);
@@ -266,7 +266,7 @@ describe('core — URL sanitization', () => {
 });
 
 describe('core — branch detection', () => {
-  it('detached HEAD with tag uses tag as branch', () => {
+  it('uses the tag as branch when HEAD is detached and has a tag', () => {
     mockGit({
       'git rev-parse': 'HEAD',
       'git describe': 'v1.2.3',
@@ -286,7 +286,7 @@ describe('core — branch detection', () => {
 });
 
 describe('core — git fallback', () => {
-  it('git not available — falls back to env vars', () => {
+  it('uses environment variables when Git is unavailable', () => {
     mockGitFail();
     setEnv({
       BUILDBANNER_SHA: 'aabbccddee112233aabbccddee112233aabbccdd',
@@ -331,7 +331,7 @@ describe('core — token auth', () => {
     expect(checkAuth('Bearer anything').authorized).toBe(true);
   });
 
-  it('short token (<16 chars) — auth disabled with warning', () => {
+  it('disables authentication and logs a warning when the token has fewer than 16 characters', () => {
     mockGit();
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { checkAuth } = createBanner({ token: 'short' });
@@ -343,7 +343,7 @@ describe('core — token auth', () => {
     warnSpy.mockRestore();
   });
 
-  it('production env with token — warning logged', () => {
+  it('logs a warning when a token is configured in production', () => {
     mockGit();
     setEnv({ BUILDBANNER_ENVIRONMENT: 'production' });
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -382,7 +382,7 @@ describe('core — token auth', () => {
 });
 
 describe('core — caching', () => {
-  it('getBannerData() twice returns same server_started', () => {
+  it('two calls to getBannerData() return the same server_started value', () => {
     mockGit();
     const { getBannerData } = createBanner();
     const first = getBannerData();

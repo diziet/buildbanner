@@ -25,7 +25,7 @@ function createApp(options = {}) {
   return app;
 }
 
-/** Helper to make a request against a Hono app. */
+/** Send a request to a Hono app. */
 function req(app, method, path, headers = {}) {
   const url = `http://localhost${path}`;
   const init = { method, headers };
@@ -33,7 +33,7 @@ function req(app, method, path, headers = {}) {
 }
 
 describe('Hono middleware — happy path', () => {
-  it('returns 200 with valid JSON on default path', async () => {
+  it('returns 200 with valid JSON on the default path', async () => {
     const app = createApp();
     const res = await req(app, 'GET', DEFAULT_PATH);
 
@@ -81,7 +81,7 @@ describe('Hono middleware — passthrough', () => {
   });
 });
 
-describe('Hono middleware — env var overrides (via core)', () => {
+describe('Hono middleware — environment variable overrides via core', () => {
   const envHelper = withEnvOverrides([
     'BUILDBANNER_SHA',
     'BUILDBANNER_BRANCH',
@@ -90,7 +90,7 @@ describe('Hono middleware — env var overrides (via core)', () => {
   beforeEach(() => envHelper.save());
   afterEach(() => envHelper.restore());
 
-  it('env vars override git values when using real core', async () => {
+  it('environment variables override Git values when the middleware uses the real core module', async () => {
     process.env.BUILDBANNER_SHA = 'ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00';
     process.env.BUILDBANNER_BRANCH = 'env-branch';
 
@@ -106,7 +106,7 @@ describe('Hono middleware — env var overrides (via core)', () => {
 });
 
 describe('Hono middleware — extras callback', () => {
-  it('merges extras into response', async () => {
+  it('merges extras into the response', async () => {
     const app = createApp({
       extras: () => ({ uptime: 42 }),
     });
@@ -117,7 +117,7 @@ describe('Hono middleware — extras callback', () => {
     expect(body.uptime).toBe(42);
   });
 
-  it('responds without extras when callback throws', async () => {
+  it('omits extras from the response when the callback throws', async () => {
     const app = createApp({
       extras: () => {
         throw new Error('boom');
@@ -132,7 +132,7 @@ describe('Hono middleware — extras callback', () => {
   });
 });
 
-describe('Hono middleware — BUILDBANNER_CUSTOM_* env vars', () => {
+describe('Hono middleware — BUILDBANNER_CUSTOM_* environment variables', () => {
   const envHelper = withEnvOverrides([
     'BUILDBANNER_CUSTOM_TEAM',
     'BUILDBANNER_CUSTOM_REGION',
@@ -146,7 +146,7 @@ describe('Hono middleware — BUILDBANNER_CUSTOM_* env vars', () => {
 
   afterEach(() => envHelper.restore());
 
-  it('populates custom map from env vars', async () => {
+  it('sets fields in the custom map from environment variables', async () => {
     const app = new Hono();
     app.use('*', buildBannerHono());
     const res = await req(app, 'GET', DEFAULT_PATH);
@@ -189,7 +189,7 @@ describe('Hono middleware — token auth', () => {
     expect(body._buildbanner).toEqual({ version: 1 });
   });
 
-  it('returns 200 when no token configured', async () => {
+  it('returns 200 when no token is configured', async () => {
     const app = createApp();
     const res = await req(app, 'GET', DEFAULT_PATH);
 
@@ -202,7 +202,7 @@ describe('Hono middleware — token auth', () => {
 describe('Hono middleware — internal error handling', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it('returns 500 with generic message when getBannerData throws', async () => {
+  it('returns 500 with a generic message when getBannerData throws', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const app = new Hono();
     app.use('*', buildBannerHono({ _createBanner: throwingCreateBanner() }));
