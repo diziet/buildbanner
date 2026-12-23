@@ -1,4 +1,4 @@
-/** BuildBanner Node.js server helpers — Express, Koa, Hono middleware. */
+/** BuildBanner server helpers for Node.js include middleware for Express, Koa and Hono. */
 'use strict';
 
 const { buildBannerMiddleware } = require('./server');

@@ -4,11 +4,11 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     environment: "jsdom",
-    // Node 25 and later define globalThis.localStorage, which is undefined unless
-    // --localstorage-file is set. Vitest 3.0.7 does not copy a jsdom window key that already
-    // exists on the Node global, so jsdom's localStorage never replaces it. Turning off Node's
-    // Web Storage in the forked test workers leaves the key free for jsdom. Node accepts the
-    // flag from 22.4 on.
+    // Node 25 and later define globalThis.localStorage. Its value is undefined unless
+    // --localstorage-file is set. Vitest 3.0.7 skips jsdom window properties that already
+    // exist on the Node global, so it skips jsdom's localStorage. Disabling Node's Web
+    // Storage in the forked test workers lets Vitest copy jsdom's localStorage.
+    // Node accepts the flag starting with version 22.4.
     pool: "forks",
     poolOptions: { forks: { execArgv: ["--no-experimental-webstorage"] } },
   },
