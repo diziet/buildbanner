@@ -1,4 +1,4 @@
-/** Test server — Express + BuildBanner middleware serving a minimal HTML page. */
+/** The Express test server uses BuildBanner middleware and serves a minimal HTML page. */
 'use strict';
 
 const path = require('path');
@@ -47,7 +47,7 @@ async function createServer(fixture, opts = {}) {
   });
 }
 
-/** Verify the _createBanner hook produces the expected interface. */
+/** Verify that the _createBanner hook returns an object with getBannerData and checkAuth methods. */
 function _verifyBannerHook(banner) {
   if (typeof banner.getBannerData !== 'function') {
     throw new Error('_createBanner hook failed: getBannerData is not a function');
@@ -57,7 +57,7 @@ function _verifyBannerHook(banner) {
   }
 }
 
-/** Create a fake banner object that returns dynamic fixture data. */
+/** Create a fake banner that returns the current fixture data. */
 function _createFakeBanner(getFixture) {
   const serverStarted = new Date().toISOString();
   return {
@@ -75,7 +75,7 @@ async function closeServer(srv) {
   return new Promise((resolve) => srv.close(resolve));
 }
 
-/** Build minimal HTML page with BuildBanner script tag. */
+/** Build a minimal HTML page with the BuildBanner script tag. */
 function _buildHtml(pollAttr, envHideAttr) {
   return `<!DOCTYPE html>
 <html lang="en">

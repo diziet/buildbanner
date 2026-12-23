@@ -1,4 +1,4 @@
-/** Shared test fixtures for BuildBanner middleware tests. */
+/** Shared fixtures for BuildBanner middleware tests. */
 
 export const DEFAULT_PATH = '/buildbanner.json';
 export const FAKE_SHA = 'a1b2c3d';
@@ -51,7 +51,7 @@ export function throwingCreateBanner() {
   });
 }
 
-/** Save and restore env vars around tests. */
+/** Save environment variables before tests and restore them afterward. */
 export function withEnvOverrides(varNames) {
   const saved = {};
 
