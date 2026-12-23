@@ -25,7 +25,7 @@ If your server serves `/buildbanner.json`, no configuration is needed. Copy `bui
 
 See [docs/self-hosting.md](self-hosting.md) for the setup steps.
 
-Or install it with npm from GitHub:
+You can also install BuildBanner from GitHub with npm.
 
 ```bash
 npm install github:diziet/buildbanner
@@ -84,7 +84,7 @@ BuildBanner.isVisible(); // boolean
 
 ### `hostPatterns` Option
 
-For a self-hosted Git server, such as GitLab or Gitea, pass `hostPatterns` to `init()` so that the banner links the commit and the branch:
+If you use a self-hosted Git server such as GitLab or Gitea, pass `hostPatterns` to `init()` so the banner links to the commit and branch.
 
 ```js
 BuildBanner.init({
@@ -95,7 +95,7 @@ BuildBanner.init({
 });
 ```
 
-Without `hostPatterns`, the SHA and branch of an unrecognized host render as plain text.
+If the banner does not recognize the host and you omit `hostPatterns`, the banner displays the SHA and branch as plain text.
 
 ## Environment Variables
 
@@ -115,7 +115,7 @@ Install the server helper for your language:
 
 ## Server Helpers
 
-BuildBanner has one-line middleware for the frameworks below. Each helper reads the git information once at startup and caches it in memory. See [installation](#server-helper-installation) for setup.
+You can add BuildBanner middleware to the frameworks below with one line of code. Each helper reads the Git information once at startup and caches it in memory. See [installation](#server-helper-installation) for setup.
 
 ### Flask
 
@@ -201,7 +201,7 @@ config.middleware.use BuildBanner::Middleware,
 
 ### Static / nginx
 
-For a static site, serve a `buildbanner.json` file that you write, and include the client script. The [static/nginx example](../examples/static-html/) has a complete Dockerfile and nginx configuration.
+For a static site, write and serve a `buildbanner.json` file and include the client script. The [static/nginx example](../examples/static-html/) includes a complete Dockerfile and nginx configuration.
 
 ## JSON Contract
 
@@ -229,7 +229,7 @@ Full schema: [`shared/schema.json`](../shared/schema.json)
 
 ### Custom Fields
 
-The `custom` object is a flat map from string to string. Each key-value pair renders as a labeled segment in the banner, in alphabetical order of key. Server helpers convert non-string values to strings. Set custom fields with `BUILDBANNER_CUSTOM_*` environment variables or the `extras` callback.
+The `custom` object is a flat map from string to string. The banner displays each key-value pair as a labeled segment, sorted alphabetically by key. Server helpers convert non-string values to strings. Set custom fields with `BUILDBANNER_CUSTOM_*` environment variables or the `extras` callback.
 
 ## Status Indicators
 
@@ -276,7 +276,7 @@ On destroy, the client subtracts its own padding instead of writing back the old
 
 Set `data-poll="30"` to fetch the endpoint again every 30 seconds. Polling pauses while the tab is in the background. When the tab regains focus, the client fetches at once and polling resumes.
 
-After consecutive fetch failures, the interval doubles with each failure, up to 5 minutes. The next success resets it.
+After consecutive fetch failures, the polling interval doubles with each failure, up to 5 minutes. The next successful fetch resets the interval.
 
 ## Size Budget
 
@@ -294,12 +294,12 @@ For CSP header examples, see [docs/csp.md](csp.md).
 
 ## Security
 
-The `/buildbanner.json` endpoint exposes git metadata, which may be sensitive. The layers of defense include:
+The `/buildbanner.json` endpoint exposes Git metadata, which may be sensitive. The following measures help limit exposure:
 
-- `data-env-hide`, which stops rendering in the environments it lists
-- `data-token`, a simple access control that is not a security boundary
-- A same-origin fetch by default
-- A renamed endpoint, which is harder to find
-- Network-level controls, the recommended primary defense
+- `data-env-hide` prevents the banner from rendering in the listed environments
+- `data-token` provides basic access control but is not a security boundary
+- The client fetches from the same origin by default
+- Renaming the endpoint makes it harder to find
+- Network-level controls are the recommended primary defense
 
-For the full security posture, see [docs/security.md](security.md).
+For details on the risks and recommended controls, see [docs/security.md](security.md).

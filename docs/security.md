@@ -1,6 +1,6 @@
 # Security
 
-BuildBanner is a developer tool that exposes git metadata (SHA, branch, repo URL) through a JSON endpoint. This document covers what that exposes and the recommended controls.
+BuildBanner is a developer tool that exposes Git metadata (SHA, branch, repo URL) through a JSON endpoint. This document describes the risks and recommended controls.
 
 ## Token Auth Limitations
 
@@ -11,37 +11,37 @@ BuildBanner is a developer tool that exposes git metadata (SHA, branch, repo URL
 It is meant only for:
 
 - `localhost` development
-- Internal network / VPN-only staging
+- Staging environments accessible only through an internal network or VPN
 - Environments where the HTML source is not publicly accessible
 
 It is **not safe** in production or in any environment where users can view the page source:
 
 - The token is visible in the HTML source (View Source, browser extensions, CSP reports)
-- Any user who can load the page can read it
-- Changing it means redeploying every client
+- Any user who can load the page can read the token
+- Changing the token requires redeploying every client
 
 ### Client-Side Warnings
 
 The client logs two warnings at initialization:
 
-1. **Short token warning**: if `data-token` is shorter than 16 characters, the client logs a `console.warn`.
-2. **Public hostname warning**: if the page is served over HTTPS on a non-local hostname, the client logs a `console.warn` that says token auth is meant only for staging and internal use.
+1. **Short token warning**: if `data-token` is shorter than 16 characters, the client calls `console.warn`.
+2. **Public hostname warning**: if the page is served over HTTPS on a non-local hostname, the client calls `console.warn` to warn that token auth is meant only for staging and internal use.
 
 ## Network-Level Controls (Recommended)
 
 In any environment other than localhost, restrict access to `/buildbanner.json` at the network level:
 
 - **Reverse proxy auth** — require authentication at the proxy (nginx, Caddy, Traefik)
-- **IP allowlisting** — allow the endpoint only from known IP ranges or VPN addresses
+- **IP allowlisting** — allow access to the endpoint only from known IP ranges or VPN addresses
 - **VPN-only access** — keep staging environments off the public internet
 
-**Network-level controls are the recommended primary defense.** Token auth and `data-env-hide` are secondary layers.
+**Network-level controls are the recommended primary defense.** Token auth and `data-env-hide` are secondary measures.
 
 ## `data-env-hide`
 
 Set `data-env-hide="production,staging"` so that the banner does not render when the server's `environment` field matches a listed value.
 
-`data-env-hide` stops the rendering, not the network request. The client still fetches `/buildbanner.json` to read the environment value. If the endpoint itself must not be reachable, use network-level controls or remove the server middleware.
+`data-env-hide` prevents the banner from rendering. The client still fetches `/buildbanner.json` to read the environment value. If the endpoint must be unreachable, use network-level controls or remove the server middleware.
 
 ## Endpoint Renaming
 
