@@ -41,14 +41,14 @@ describe("theme-observer module", () => {
       expect(startThemeObserver(null, "auto")).toBeNull();
     });
 
-    it("returns handle with stop method for auto theme", () => {
+    it("returns a handle with a stop method when the theme is auto", () => {
       const handle = startThemeObserver(shadowRoot, "auto");
       expect(handle).not.toBeNull();
       expect(typeof handle.stop).toBe("function");
       handle.stop();
     });
 
-    it("applies dark override when data-theme=dark is already set", () => {
+    it("applies the dark override when data-theme is already set to dark", () => {
       document.documentElement.setAttribute("data-theme", "dark");
       const handle = startThemeObserver(shadowRoot, "auto");
       const overrideStyle = shadowRoot.getElementById("bb-theme-override");
@@ -57,7 +57,7 @@ describe("theme-observer module", () => {
       handle.stop();
     });
 
-    it("applies light override when data-theme=light is already set", () => {
+    it("applies the light override when data-theme is already set to light", () => {
       document.documentElement.setAttribute("data-theme", "light");
       const handle = startThemeObserver(shadowRoot, "auto");
       const overrideStyle = shadowRoot.getElementById("bb-theme-override");
@@ -66,7 +66,7 @@ describe("theme-observer module", () => {
       handle.stop();
     });
 
-    it("does not apply override when no data-theme is set", () => {
+    it("applies no override when data-theme is absent", () => {
       const handle = startThemeObserver(shadowRoot, "auto");
       const overrideStyle = shadowRoot.getElementById("bb-theme-override");
       expect(overrideStyle).toBeNull();
@@ -79,7 +79,7 @@ describe("theme-observer module", () => {
       const handle = startThemeObserver(shadowRoot, "auto");
       document.documentElement.setAttribute("data-theme", "dark");
 
-      // MutationObserver callbacks run asynchronously; wait for them.
+      // Wait for the asynchronous MutationObserver callbacks to run.
       await flushObserver();
 
       const overrideStyle = shadowRoot.getElementById("bb-theme-override");
@@ -102,7 +102,7 @@ describe("theme-observer module", () => {
       handle.stop();
     });
 
-    it("removes override when data-theme is removed", async () => {
+    it("removes the override when data-theme is removed", async () => {
       document.documentElement.setAttribute("data-theme", "dark");
       const handle = startThemeObserver(shadowRoot, "auto");
 
@@ -115,7 +115,7 @@ describe("theme-observer module", () => {
       handle.stop();
     });
 
-    it("updates override when data-theme switches from dark to light", async () => {
+    it("updates the override when data-theme changes from dark to light", async () => {
       const handle = startThemeObserver(shadowRoot, "auto");
 
       document.documentElement.setAttribute("data-theme", "dark");
@@ -141,7 +141,7 @@ describe("theme-observer module", () => {
   });
 
   describe("stop", () => {
-    it("disconnects observer and removes override style", async () => {
+    it("disconnects the observer and removes the override style", async () => {
       document.documentElement.setAttribute("data-theme", "dark");
       const handle = startThemeObserver(shadowRoot, "auto");
 
@@ -150,7 +150,7 @@ describe("theme-observer module", () => {
       expect(shadowRoot.getElementById("bb-theme-override")).toBeNull();
     });
 
-    it("stops reacting to data-theme changes after stop", async () => {
+    it("ignores data-theme changes after stop is called", async () => {
       const handle = startThemeObserver(shadowRoot, "auto");
       handle.stop();
 
@@ -162,7 +162,7 @@ describe("theme-observer module", () => {
   });
 
   describe("case insensitivity", () => {
-    it("handles uppercase data-theme=DARK", () => {
+    it("applies the dark override when data-theme is DARK", () => {
       document.documentElement.setAttribute("data-theme", "DARK");
       const handle = startThemeObserver(shadowRoot, "auto");
       const overrideStyle = shadowRoot.getElementById("bb-theme-override");
@@ -171,7 +171,7 @@ describe("theme-observer module", () => {
       handle.stop();
     });
 
-    it("handles mixed case data-theme=Light", () => {
+    it("applies the light override when data-theme is Light", () => {
       document.documentElement.setAttribute("data-theme", "Light");
       const handle = startThemeObserver(shadowRoot, "auto");
       const overrideStyle = shadowRoot.getElementById("bb-theme-override");
