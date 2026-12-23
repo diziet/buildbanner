@@ -1,4 +1,4 @@
-"""scripts/sync.sh: fast-forward the current branch; refuse a divergent local main."""
+"""Test that scripts/sync.sh fast-forwards the current branch and refuses to sync a divergent local main."""
 
 from __future__ import annotations
 
