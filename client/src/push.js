@@ -1,8 +1,8 @@
-/** Push mode: pad <html> by the banner height, so the banner does not cover the page. */
+/** In push mode, add padding equal to the banner height to <html> so the banner does not cover the page. */
 
 /**
- * Add the push-mode padding, or fall back to overlay when push is off or <html> already has
- * padding.
+ * Add the push-mode padding. Use overlay mode if push is off or <html>
+ * already has padding.
  * @param {object} config - Banner configuration.
  * @param {number} bannerHeight - Height of the banner in pixels.
  * @param {object} logger - Logger instance.
@@ -80,10 +80,10 @@ function _readPadding(prop) {
 }
 
 /**
- * Copy the computed background-color of <body> to <html>, so the push-mode
+ * Copy the computed background-color of <body> to <html> so the push-mode
  * padding does not show a white strip on a dark or themed page.
- * Acts only when the computed background of <html> is transparent and that of
- * <body> is not.
+ * Copy the color only if the computed background of <html> is transparent
+ * and the computed background of <body> is not transparent.
  */
 function _matchRootBackground(logger) {
   if (!document.body) return;

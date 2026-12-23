@@ -9,7 +9,7 @@ function _toLinear(channel) {
   return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
 }
 
-/** Compute relative luminance (WCAG formula) from r, g, b (0–255). */
+/** Use the WCAG formula to compute relative luminance from r, g and b (0–255). */
 function _luminance(r, g, b) {
   return 0.2126 * _toLinear(r) + 0.7152 * _toLinear(g) + 0.0722 * _toLinear(b);
 }
@@ -19,7 +19,7 @@ function _clamp(value) {
   return Math.max(0, Math.min(255, Math.round(value)));
 }
 
-/** Adjust color channels to meet minimum luminance for dark theme. */
+/** Adjust the color channels to meet the dark theme's minimum luminance. */
 function _adjustForDarkTheme(r, g, b) {
   const lum = _luminance(r, g, b);
   if (lum >= MIN_LUMINANCE_DARK) return { r, g, b };
@@ -32,7 +32,7 @@ function _adjustForDarkTheme(r, g, b) {
   };
 }
 
-/** Adjust color channels to meet maximum luminance for light theme. */
+/** Adjust the color channels to meet the light theme's maximum luminance. */
 function _adjustForLightTheme(r, g, b) {
   const lum = _luminance(r, g, b);
   if (lum <= MAX_LUMINANCE_LIGHT) return { r, g, b };

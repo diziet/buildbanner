@@ -19,7 +19,7 @@ const STATUS_DOTS = {
 const DEFAULT_DOT = "\u26AA";
 const ALLOWED_PROTOCOLS = new Set(["http:", "https:"]);
 
-/** Get the status dot emoji for a given status string. */
+/** Return the dot emoji for the status string. */
 function _getStatusDot(status) {
   if (!status) return DEFAULT_DOT;
   return STATUS_DOTS[status.toLowerCase()] || DEFAULT_DOT;
@@ -40,7 +40,7 @@ function _createSpan(segmentName, text) {
   return span;
 }
 
-/** Check if a URL has a safe protocol (http/https only). */
+/** Check whether the URL uses http or https. */
 function _isSafeUrl(url) {
   try {
     const parsed = new URL(url, window.location.origin);
@@ -88,7 +88,7 @@ function _isBranchHidden(branch) {
   return !branch || branch === "HEAD";
 }
 
-/** Convert ISO 8601 UTC date to local time string. */
+/** Convert an ISO 8601 UTC date to a local time string. */
 function _formatCommitDate(isoString) {
   if (!isoString) return null;
   const date = new Date(isoString);
@@ -96,7 +96,7 @@ function _formatCommitDate(isoString) {
   return date.toLocaleString();
 }
 
-/** Append a segment to the wrapper with separator if needed. */
+/** Append the segment to the wrapper. Add a separator before the segment unless it is first. */
 function _appendSegment(wrapper, segment, isFirst) {
   if (!isFirst) {
     wrapper.appendChild(_createSeparator());
@@ -104,7 +104,7 @@ function _appendSegment(wrapper, segment, isFirst) {
   wrapper.appendChild(segment);
 }
 
-/** Create a segment, wrapping in an anchor if linkUrl is available. */
+/** Create the segment as an anchor if linkUrl is available. Otherwise, use a span. */
 function _createMaybeLinkedSegment(segmentName, text, linkUrl) {
   return linkUrl
     ? _createLinkedSpan(segmentName, text, linkUrl)
@@ -112,8 +112,8 @@ function _createMaybeLinkedSegment(segmentName, text, linkUrl) {
 }
 
 /**
- * True when the field's status differs from the one in previousStatuses, or has none yet; records
- * the new status.
+ * Return true if previousStatuses has no entry for the field or the field's status has changed.
+ * Record the new status in previousStatuses.
  */
 function _hasStatusChanged(field, newStatus, previousStatuses) {
   const current = newStatus && newStatus.status ? newStatus.status : null;
@@ -124,7 +124,7 @@ function _hasStatusChanged(field, newStatus, previousStatuses) {
   return prev !== current;
 }
 
-/** Build the status container div, with ARIA live attrs only when isLive is true. */
+/** Build the status container div. Add ARIA live attributes only when isLive is true. */
 function _buildStatusContainer(testsSegment, buildSegment, isLive) {
   const container = document.createElement("div");
   container.className = "bb-live-region";
@@ -144,7 +144,7 @@ function _buildStatusContainer(testsSegment, buildSegment, isLive) {
   return container;
 }
 
-/** Resolve effective theme, handling "auto" via matchMedia. */
+/** Determine the effective theme. Use matchMedia for "auto" when available. */
 function _resolveEffectiveTheme(theme) {
   if (theme === "light") return "light";
   if (theme === "auto" && typeof window !== "undefined" && window.matchMedia) {
@@ -170,7 +170,7 @@ export function renderSegments(data, wrapper, config = {}, previousStatuses = {}
     segments.push(_createSpan("environment", data.environment));
   }
 
-  // 3. branch (hidden if HEAD, null, or empty)
+  // 3. Hide branch if it is HEAD, null or empty.
   if (!_isBranchHidden(data.branch)) {
     const branchLink = createLink(data.repo_url, "tree", data.branch, hostPatterns);
     segments.push(_createMaybeLinkedSegment("branch", data.branch, branchLink));
@@ -201,7 +201,7 @@ export function renderSegments(data, wrapper, config = {}, previousStatuses = {}
     segments.push(_createSpan("commit-date", commitDateStr));
   }
 
-  // 6. uptime and/or deploy age
+  // 6. uptime, deploy age or both
   const uptimeStr = formatUptime(data.server_started);
   if (uptimeStr) {
     const uptimeSpan = _createSpan("uptime", uptimeStr);
