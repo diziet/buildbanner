@@ -25,7 +25,7 @@ describe('buildbanner-server packaging', () => {
     expect(typeof mod[exportName]).toBe('function');
   });
 
-  it('package.json has correct name', () => {
+  it('package.json sets name to buildbanner-server', () => {
     expect(pkg.name).toBe('buildbanner-server');
   });
 
