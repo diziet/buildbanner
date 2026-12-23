@@ -55,7 +55,7 @@ describe("parseConfig", () => {
     expect(config.manual).toBe(false);
   });
 
-  it("returns defaults when script element is null", () => {
+  it("returns defaults when the script element is null", () => {
     const config = parseConfig(null);
     expect(config).toEqual(expect.objectContaining({
       endpoint: "/buildbanner.json",
@@ -64,7 +64,7 @@ describe("parseConfig", () => {
     }));
   });
 
-  it("returns defaults when script element is undefined", () => {
+  it("returns defaults when the script element is undefined", () => {
     const config = parseConfig(undefined);
     expect(config.endpoint).toBe("/buildbanner.json");
   });
@@ -74,20 +74,20 @@ describe("parseConfig", () => {
     expect(config.endpoint).toBe("/api/version");
   });
 
-  it("parses data-position as valid enum", () => {
+  it("accepts valid data-position values and defaults to top for invalid values", () => {
     expect(parseConfig(mockScript({ position: "top" })).position).toBe("top");
     expect(parseConfig(mockScript({ position: "bottom" })).position).toBe("bottom");
     expect(parseConfig(mockScript({ position: "left" })).position).toBe("top");
   });
 
-  it("parses data-theme as valid enum", () => {
+  it("accepts valid data-theme values and defaults to dark for invalid values", () => {
     expect(parseConfig(mockScript({ theme: "dark" })).theme).toBe("dark");
     expect(parseConfig(mockScript({ theme: "light" })).theme).toBe("light");
     expect(parseConfig(mockScript({ theme: "auto" })).theme).toBe("auto");
     expect(parseConfig(mockScript({ theme: "neon" })).theme).toBe("dark");
   });
 
-  it("parses data-dismiss as valid enum", () => {
+  it("accepts valid data-dismiss values and defaults to session for invalid values", () => {
     expect(parseConfig(mockScript({ dismiss: "session" })).dismiss).toBe("session");
     expect(parseConfig(mockScript({ dismiss: "permanent" })).dismiss).toBe("permanent");
     expect(parseConfig(mockScript({ dismiss: "none" })).dismiss).toBe("none");
@@ -106,7 +106,7 @@ describe("parseConfig", () => {
     expect(parseConfig(mockScript({ height: "49" })).height).toBe(48);
   });
 
-  it("parses data-height within valid range", () => {
+  it("preserves data-height values within the valid range", () => {
     expect(parseConfig(mockScript({ height: "32" })).height).toBe(32);
     expect(parseConfig(mockScript({ height: "36" })).height).toBe(36);
   });
@@ -115,7 +115,7 @@ describe("parseConfig", () => {
     expect(parseConfig(mockScript({ height: "abc" })).height).toBe(28);
   });
 
-  it("parses data-poll as integer", () => {
+  it("parses data-poll as an integer", () => {
     expect(parseConfig(mockScript({ poll: "30" })).poll).toBe(30);
     expect(parseConfig(mockScript({ poll: "0" })).poll).toBe(0);
     expect(parseConfig(mockScript({ poll: "60" })).poll).toBe(60);
@@ -129,39 +129,39 @@ describe("parseConfig", () => {
     expect(parseConfig(mockScript({ poll: "-5" })).poll).toBe(0);
   });
 
-  it("parses data-push 'false' string to boolean false", () => {
+  it("parses the data-push string 'false' as boolean false", () => {
     expect(parseConfig(mockScript({ push: "false" })).push).toBe(false);
   });
 
-  it("parses data-push 'true' string to boolean true", () => {
+  it("parses the data-push string 'true' as boolean true", () => {
     expect(parseConfig(mockScript({ push: "true" })).push).toBe(true);
   });
 
-  it("parses data-push '0' string to boolean false", () => {
+  it("parses the data-push string '0' as boolean false", () => {
     expect(parseConfig(mockScript({ push: "0" })).push).toBe(false);
   });
 
-  it("parses data-debug as boolean", () => {
+  it("parses data-debug as a boolean", () => {
     expect(parseConfig(mockScript({ debug: "true" })).debug).toBe(true);
     expect(parseConfig(mockScript({ debug: "false" })).debug).toBe(false);
   });
 
-  it("parses data-manual as boolean", () => {
+  it("parses data-manual as a boolean", () => {
     expect(parseConfig(mockScript({ manual: "true" })).manual).toBe(true);
     expect(parseConfig(mockScript({ manual: "false" })).manual).toBe(false);
   });
 
-  it("parses data-env-hide and splits on commas", () => {
+  it("splits data-env-hide on commas", () => {
     const config = parseConfig(mockScript({ "env-hide": "production,staging" }));
     expect(config.envHide).toEqual(["production", "staging"]);
   });
 
-  it("trims whitespace in data-env-hide values", () => {
+  it("trims whitespace around each data-env-hide value", () => {
     const config = parseConfig(mockScript({ "env-hide": " production , staging , test " }));
     expect(config.envHide).toEqual(["production", "staging", "test"]);
   });
 
-  it("returns null for empty data-env-hide", () => {
+  it("sets envHide to null when data-env-hide is empty", () => {
     expect(parseConfig(mockScript({ "env-hide": "" })).envHide).toBe(null);
   });
 
@@ -188,13 +188,13 @@ describe("parseConfig", () => {
     expect(config.hostPatterns).toEqual([]);
   });
 
-  it("parses data-sha-color as valid enum", () => {
+  it("accepts valid data-sha-color values and defaults to auto for invalid values", () => {
     expect(parseConfig(mockScript({ "sha-color": "auto" })).shaColor).toBe("auto");
     expect(parseConfig(mockScript({ "sha-color": "off" })).shaColor).toBe("off");
     expect(parseConfig(mockScript({ "sha-color": "invalid" })).shaColor).toBe("auto");
   });
 
-  it("defaults shaColor to auto when not set", () => {
+  it("defaults shaColor to auto when data-sha-color is absent", () => {
     expect(parseConfig(mockScript()).shaColor).toBe("auto");
   });
 
@@ -207,7 +207,7 @@ describe("parseConfig", () => {
 });
 
 describe("resolveConfig", () => {
-  it("returns defaults when both args are empty", () => {
+  it("returns defaults when both arguments are empty objects", () => {
     const config = resolveConfig({}, {});
     expect(config.endpoint).toBe("/buildbanner.json");
     expect(config.position).toBe("top");
@@ -239,29 +239,29 @@ describe("resolveConfig", () => {
     expect(config.zIndex).toBe(500);
   });
 
-  it("uses data attrs when no programmatic options given", () => {
+  it("uses data attributes when the programmatic options are null", () => {
     const config = resolveConfig({ endpoint: "/custom" }, null);
     expect(config.endpoint).toBe("/custom");
   });
 
-  it("uses data attrs when programmatic is undefined", () => {
+  it("uses data attributes when the programmatic options are undefined", () => {
     const config = resolveConfig({ poll: 30 }, undefined);
     expect(config.poll).toBe(30);
   });
 
-  it("preserves defaults for missing data attrs", () => {
+  it("preserves defaults for missing data attributes", () => {
     const config = resolveConfig({ endpoint: "/custom" }, {});
     expect(config.position).toBe("top");
     expect(config.height).toBe(28);
     expect(config.zIndex).toBe(999999);
   });
 
-  it("falls back to base endpoint for empty string", () => {
+  it("uses the endpoint from data attributes when the programmatic endpoint is an empty string", () => {
     const config = resolveConfig({ endpoint: "/api/v1" }, { endpoint: "" });
     expect(config.endpoint).toBe("/api/v1");
   });
 
-  it("returns independent hostPatterns from resolveConfig", () => {
+  it("returns a separate hostPatterns array on each call to resolveConfig", () => {
     const dataAttrs = parseConfig(mockScript());
     const config1 = resolveConfig(dataAttrs, {});
     const config2 = resolveConfig(dataAttrs, {});
@@ -269,22 +269,22 @@ describe("resolveConfig", () => {
     expect(config2.hostPatterns).toEqual([]);
   });
 
-  it("accepts programmatic zIndex:0", () => {
+  it("accepts 0 as the programmatic zIndex value", () => {
     const config = resolveConfig({}, { zIndex: 0 });
     expect(config.zIndex).toBe(0);
   });
 
-  it("normalizes invalid programmatic position to default", () => {
+  it("defaults position to top when the programmatic value is invalid", () => {
     const config = resolveConfig({}, { position: "left" });
     expect(config.position).toBe("top");
   });
 
-  it("normalizes invalid programmatic theme to default", () => {
+  it("defaults theme to dark when the programmatic value is invalid", () => {
     const config = resolveConfig({}, { theme: "neon" });
     expect(config.theme).toBe("dark");
   });
 
-  it("normalizes invalid programmatic dismiss to default", () => {
+  it("defaults dismiss to session when the programmatic value is invalid", () => {
     const config = resolveConfig({}, { dismiss: "invalid" });
     expect(config.dismiss).toBe("session");
   });
@@ -307,7 +307,7 @@ describe("resolveConfig", () => {
     expect(config.toString).not.toBe("bad");
   });
 
-  it("envHide mutation does not corrupt other configs", () => {
+  it("changing envHide in one config leaves other configs and the original array unchanged", () => {
     const envHide = ["production", "staging"];
     const config1 = resolveConfig({}, { envHide });
     const config2 = resolveConfig({}, { envHide });
@@ -316,14 +316,14 @@ describe("resolveConfig", () => {
     expect(envHide).toEqual(["production", "staging"]);
   });
 
-  it("early-return path produces independent hostPatterns arrays", () => {
+  it("returns separate hostPatterns arrays when resolveConfig returns early", () => {
     const config1 = resolveConfig({}, null);
     const config2 = resolveConfig({}, undefined);
     config1.hostPatterns.push("test");
     expect(config2.hostPatterns).toEqual([]);
   });
 
-  it("early-return path produces independent envHide arrays", () => {
+  it("returns separate envHide arrays when resolveConfig returns early", () => {
     const config1 = resolveConfig({ envHide: ["prod"] }, null);
     const config2 = resolveConfig({ envHide: ["prod"] }, null);
     config1.envHide.push("staging");

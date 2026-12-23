@@ -1,4 +1,4 @@
-/** Tests for cache module. */
+/** Tests for the cache module. */
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
@@ -28,7 +28,7 @@ describe("cache module", () => {
     expect(readCache("/buildbanner.json")).toBeNull();
   });
 
-  it("writes and reads cache entry", () => {
+  it("reads back the cache entry written by writeCache", () => {
     const data = { sha: "a1b2c3d", branch: "main" };
     writeCache("/buildbanner.json", data, "dark");
 
@@ -41,7 +41,7 @@ describe("cache module", () => {
     expect(entry.timestamp).toBe(Date.now());
   });
 
-  it("isolates cache by endpoint URL", () => {
+  it("stores separate cache entries for each endpoint URL", () => {
     writeCache("/app1/buildbanner.json", { sha: "aaa" }, "dark");
     writeCache("/app2/buildbanner.json", { sha: "bbb" }, "light");
 
@@ -51,7 +51,7 @@ describe("cache module", () => {
     expect(entry2.sha).toBe("bbb");
   });
 
-  it("returns null for expired cache (24 hours)", () => {
+  it("returns null when the cache entry is more than 24 hours old", () => {
     writeCache("/buildbanner.json", { sha: "abc" }, "dark");
     vi.advanceTimersByTime(24 * 60 * 60 * 1000 + 1);
 
@@ -70,7 +70,7 @@ describe("cache module", () => {
     expect(readCache("/buildbanner.json")).toBeNull();
   });
 
-  it("returns null for entry with wrong endpoint", () => {
+  it("returns null when the cached endpoint differs from the requested endpoint", () => {
     const entry = {
       endpoint: "/other.json",
       sha: "abc",
@@ -82,7 +82,7 @@ describe("cache module", () => {
     expect(readCache("/buildbanner.json")).toBeNull();
   });
 
-  it("returns null for entry missing sha", () => {
+  it("returns null when the cache entry has no sha", () => {
     const entry = {
       endpoint: "/buildbanner.json",
       data: { branch: "main" },
@@ -93,7 +93,7 @@ describe("cache module", () => {
     expect(readCache("/buildbanner.json")).toBeNull();
   });
 
-  it("returns null for entry with non-object data", () => {
+  it("returns null when data in the cache entry is not an object", () => {
     const entry = {
       endpoint: "/buildbanner.json",
       sha: "abc",
@@ -117,13 +117,13 @@ describe("cache module", () => {
     expect(readCache("/buildbanner.json")).toBeNull();
   });
 
-  it("handles data without sha by storing empty string", () => {
+  it("stores an empty string for sha when the data has no sha", () => {
     writeCache("/buildbanner.json", { branch: "main" }, "dark");
     const entry = readCache("/buildbanner.json");
     expect(entry.sha).toBe("");
   });
 
-  it("degrades gracefully when localStorage throws", () => {
+  it("writeCache does not throw when localStorage.setItem throws", () => {
     const originalSetItem = localStorage.setItem;
     localStorage.setItem = () => { throw new Error("QuotaExceeded"); };
 
@@ -143,12 +143,12 @@ describe("cache module", () => {
     expect(hasCacheEntry("/buildbanner.json")).toBe(false);
   });
 
-  it("hasCacheEntry returns true when cache key exists", () => {
+  it("hasCacheEntry returns true when the cache key exists", () => {
     writeCache("/buildbanner.json", { sha: "abc" }, "dark");
     expect(hasCacheEntry("/buildbanner.json")).toBe(true);
   });
 
-  it("hasCacheEntry returns false for different endpoint", () => {
+  it("hasCacheEntry returns false when only a different endpoint has a cache entry", () => {
     writeCache("/other.json", { sha: "abc" }, "dark");
     expect(hasCacheEntry("/buildbanner.json")).toBe(false);
   });
