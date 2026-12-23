@@ -56,7 +56,7 @@ export function getThemeStyles(theme) {
     }`;
   }
 
-  // Any other theme value gets the dark theme.
+  // Use the dark theme for any other theme value.
   return `
     :host {
       ${_colorVars(DARK_BG, DARK_FG, DARK_LINK)}
