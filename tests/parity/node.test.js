@@ -1,4 +1,4 @@
-/** Parity tests: the Node server helper's output matches shared/test_fixtures.json exactly. */
+/** Parity tests check that the Node server helper's output exactly matches the expected values in shared/test_fixtures.json. */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
@@ -15,7 +15,7 @@ const FIXTURES = JSON.parse(
 
 const DEFAULTS = FIXTURES.defaults;
 
-// Node's git log format is "%H %h %cd" — 3 space-separated tokens.
+// The Node helper uses the git log format "%H %h %cd" with 3 space-separated tokens.
 const GIT_LOG_OUTPUT =
   `${DEFAULTS.sha_full} ${DEFAULTS.sha_short} ${DEFAULTS.commit_date}`;
 
@@ -27,7 +27,7 @@ const TYPE_MAP = {
 
 let savedEnv = {};
 
-/** Clear BUILDBANNER_ env vars and set overrides. */
+/** Clear environment variables whose names start with BUILDBANNER_ and apply the overrides. */
 function setEnv(overrides = {}) {
   for (const key of Object.keys(process.env)) {
     if (key.startsWith('BUILDBANNER_')) {
@@ -52,7 +52,7 @@ function restoreEnv() {
   savedEnv = {};
 }
 
-/** Create a mock execSync with configurable git responses. */
+/** Create a mock execSync with configurable responses to Git commands. */
 function mockGit(overrides = {}) {
   const defaults = {
     'git log': GIT_LOG_OUTPUT,
@@ -121,7 +121,7 @@ describe('parity — _buildbanner.version', () => {
 });
 
 describe('parity — sha and sha_full', () => {
-  it('emits both sha (7 chars) and sha_full (40 chars)', () => {
+  it('returns both sha (7 characters) and sha_full (40 characters)', () => {
     mockGit();
     const data = createBanner().getBannerData();
 
@@ -132,7 +132,7 @@ describe('parity — sha and sha_full', () => {
 });
 
 describe('parity — custom field stringification', () => {
-  it('integer custom value is stringified', () => {
+  it('converts an integer custom field value to a string', () => {
     mockGit();
     const data = createBanner({
       extras: () => ({ custom: { count: 42 } }),
@@ -142,7 +142,7 @@ describe('parity — custom field stringification', () => {
     expect(typeof data.custom.count).toBe('string');
   });
 
-  it('null custom value is omitted', () => {
+  it('omits a custom field when its value is null', () => {
     mockGit();
     const data = createBanner({
       extras: () => ({ custom: { keep: 'yes', drop: null } }),
@@ -153,7 +153,7 @@ describe('parity — custom field stringification', () => {
   });
 });
 
-describe('parity — BUILDBANNER_CUSTOM_* env vars', () => {
+describe('parity — BUILDBANNER_CUSTOM_* environment variables', () => {
   it('lowercases suffix and maps to custom object', () => {
     mockGit();
     setEnv({
@@ -205,7 +205,7 @@ describe('parity — JSON structure and field names', () => {
     expect(data._buildbanner.version).toBe(1);
   });
 
-  it('null top-level fields are omitted from response', () => {
+  it('the response omits top-level fields whose values are null', () => {
     mockGit({
       'git log': null,
       'git rev-parse': null,
@@ -216,7 +216,7 @@ describe('parity — JSON structure and field names', () => {
 
     expect(data._buildbanner).toEqual({ version: 1 });
     expect(data).toHaveProperty('server_started');
-    // A null sha, branch or repo_url is omitted, not sent as null.
+    // The response omits sha, branch or repo_url if the field's value is null.
     if ('sha' in data) expect(data.sha).not.toBeNull();
     if ('branch' in data) expect(data.branch).not.toBeNull();
     if ('repo_url' in data) expect(data.repo_url).not.toBeNull();
