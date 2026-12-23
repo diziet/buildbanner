@@ -1,4 +1,4 @@
-"""scripts/gate_lock.py: exit-code pass-through, queueing, nesting, fail-closed."""
+"""Test that scripts/gate_lock.py preserves exit codes, queues callers, allows nesting and fails closed."""
 
 from __future__ import annotations
 

@@ -40,15 +40,15 @@ NOT_PATH_PREFIXES = ("origin/", "upstream/", "refs/")
 
 
 def path_candidate(token: str) -> str | None:
-    """Return the token as a repo-path pattern, or None when it is not path-shaped.
+    """Return a repo path pattern or None if the token does not resemble a path.
 
-    `file.py:12` and `tests/x.py::test_y` name the file; placeholders become `*`.
+    `file.py:12` and `tests/x.py::test_y` name the file. Replace placeholders with `*`.
     """
     token = LINE_SUFFIX.sub("", token.split("::", 1)[0])
     if any(mark in token for mark in ("...", "…", "://")):
         return None
-    # `../x` is relative to a directory the doc does not name: the doc's own
-    # directory in a link, the shell's working directory in a command.
+    # The doc leaves the base directory for `../x` implicit. Links use the doc's
+    # directory. Commands use the shell's working directory.
     if token.startswith(("/", "~", "$", "-", "../", *NOT_PATH_PREFIXES)):
         return None
     token = PLACEHOLDER.sub("*", token).removeprefix("./")
@@ -62,14 +62,14 @@ def path_candidate(token: str) -> str | None:
 
 @dataclass(frozen=True)
 class TreeIndex:
-    """The repo's files and directories, and every component-aligned suffix of them."""
+    """The repo's files and directories and every path suffix that starts at a component boundary."""
 
     entries: frozenset[str]
     suffixes: dict[str, str]
 
     @classmethod
     def build(cls, root: Path) -> TreeIndex:
-        """Index tracked files plus untracked files git does not ignore."""
+        """Index tracked files and untracked files that Git does not ignore."""
         listed = git_lines(
             root, "ls-files", "--cached", "--others", "--exclude-standard"
         )
@@ -107,11 +107,11 @@ class TreeIndex:
 
 
 def ignore_probes(candidate: str, doc: str) -> list[str]:
-    """Return in-repo concrete paths to ask `git check-ignore` about.
+    """Return concrete paths in the repo for `git check-ignore` to check.
 
-    Each path is also asked with a trailing slash. A directory-only pattern such as
-    `js/dist/` matches a missing `js/dist` only in that form, so without it the
-    verdict would depend on whether a build created the directory.
+    Include each path with a trailing slash too. A directory-only pattern such as
+    `js/dist/` matches a missing `js/dist` only with the slash. This makes the result
+    independent of whether a build has created the directory.
     """
     concrete = GLOB_CHARS.sub("x", candidate)
     trailing = "/" if concrete.endswith("/") else ""
@@ -122,12 +122,12 @@ def ignore_probes(candidate: str, doc: str) -> list[str]:
 
 
 def _ignore_query(root: Path, probe: str) -> str:
-    """Return the probe, or the first symlink on its path, written without a slash.
+    """Return the probe or, if its path contains a symlink, the first symlink without a trailing slash.
 
-    `git check-ignore` exits 128 for a path beyond a symbolic link, including the
-    symlink itself written as `link/`, and that fails the whole batch. Git never
-    tracks a path beyond a symlink, so such a path is ignored exactly when the
-    symlink is, and the symlink is asked instead.
+    `git check-ignore` exits 128 for a path beyond a symlink. This includes the
+    symlink itself written as `link/`. The error fails the whole batch. Git never
+    tracks paths beyond a symlink and ignores them exactly when it ignores the
+    symlink. Check the symlink itself in that case.
     """
     parts = probe.rstrip("/").split("/")
     for depth in range(1, len(parts) + 1):

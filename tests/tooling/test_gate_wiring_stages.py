@@ -1,4 +1,4 @@
-"""scripts/gate_wiring_stages.py: inject each stage-list defect, see it fail by name."""
+"""Inject each stage-list defect and check that scripts/gate_wiring_stages.py names it on failure."""
 
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ def gate_sh(full: str, extra: str = "", docs_only: str = DOC_STAGES) -> str:
 
 @pytest.fixture
 def stage_repo(tmp_path: Path) -> Path:
-    """A tree with our Makefile shape and a gate.sh whose lists are complete."""
+    """Create a tree with the repo's Makefile structure and complete stage lists in gate.sh."""
     (tmp_path / "Makefile").write_text(MAKEFILE)
     (tmp_path / "scripts").mkdir()
     (tmp_path / "scripts" / "gate.sh").write_text(gate_sh("test-js"))
@@ -74,7 +74,7 @@ def test_unwired_blocking_target_fails_then_passes_when_added_to_gate(
 def test_blocking_target_named_only_in_a_string_fails_by_name(
     stage_repo: Path, path: str, text: str
 ) -> None:
-    """A target name inside a message is not a stage; only the stage list counts."""
+    """A target counts as a stage only if it appears in the stage list. A message naming it does not count."""
     (stage_repo / "Makefile").write_text(
         MAKEFILE + "test-ruby: ## Blocking gate: rspec\n\trspec\n"
     )
@@ -122,7 +122,7 @@ def test_blocking_targets_are_parsed_from_help_comments() -> None:
 def test_doc_stage_missing_from_docs_only_list_fails_by_name_then_passes(
     stage_repo: Path,
 ) -> None:
-    """The 2026-09-24 incident: docs-only PRs skipped the repo doc test module."""
+    """On 2026-09-24, docs-only PRs skipped the repo doc test module."""
     gate = stage_repo / "scripts" / "gate.sh"
     gate.write_text(gate_sh("test-js", docs_only="doc-facts-check doc-refs-check test-js"))
     assert stages.check_doc_stages_wired(stage_repo) == [

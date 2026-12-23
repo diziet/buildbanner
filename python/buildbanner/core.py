@@ -1,4 +1,4 @@
-"""Read the git information and build the BuildBanner JSON response for the Python adapters."""
+"""Read Git information and build the BuildBanner JSON response for the Python adapters."""
 
 import hmac
 import logging
@@ -20,7 +20,7 @@ DEFAULT_PATH = '/buildbanner.json'
 
 
 def _run_git(command: List[str]) -> Optional[str]:
-    """Run a git command, return trimmed stdout or None on failure."""
+    """Run a Git command and return trimmed stdout. Return None if the command fails."""
     try:
         result = subprocess.run(
             command,
@@ -36,7 +36,7 @@ def _run_git(command: List[str]) -> Optional[str]:
 
 
 def _read_git_info() -> Dict[str, Optional[str]]:
-    """Read git info by spawning git subprocesses."""
+    """Read Git information by running Git commands in subprocesses."""
     sha_full = None
     sha = None
     commit_date = None
@@ -82,7 +82,7 @@ def sanitize_repo_url(raw_url: Optional[str]) -> Optional[str]:
     if ssh_match:
         url = f'https://{ssh_match.group(1)}/{ssh_match.group(2)}'
 
-    # Convert ssh:// protocol to https://
+    # Replace the ssh:// scheme with https://
     if url.startswith('ssh://'):
         url = url.replace('ssh://', 'https://', 1)
 
@@ -110,7 +110,7 @@ def sanitize_repo_url(raw_url: Optional[str]) -> Optional[str]:
 
 
 def _read_custom_env() -> Optional[Dict[str, str]]:
-    """Read custom fields from BUILDBANNER_CUSTOM_* env vars."""
+    """Read custom fields from BUILDBANNER_CUSTOM_* environment variables."""
     prefix = 'BUILDBANNER_CUSTOM_'
     custom: Dict[str, str] = {}
 
@@ -126,7 +126,7 @@ def _read_custom_env() -> Optional[Dict[str, str]]:
 def _apply_env_overrides(
     git_info: Dict[str, Optional[str]],
 ) -> Dict[str, Optional[str]]:
-    """Apply env var overrides to git-derived values."""
+    """Override values from Git with values from environment variables."""
     info = dict(git_info)
 
     env_sha = os.environ.get('BUILDBANNER_SHA')
@@ -148,7 +148,7 @@ def _apply_env_overrides(
 
 
 def _read_env_config() -> Dict[str, Any]:
-    """Read the configuration from environment variables once, at module load."""
+    """Read the configuration from environment variables once when the module loads."""
     port_str = os.environ.get('BUILDBANNER_PORT')
     port = None
     if port_str:
@@ -165,7 +165,7 @@ def _read_env_config() -> Dict[str, Any]:
     }
 
 
-# Computed once, at import, and reused for every response.
+# The module computes these values once at import and reuses them for every response.
 _git_info = _read_git_info()
 _static_info = _apply_env_overrides(_git_info)
 _custom_env = _read_custom_env()
@@ -174,7 +174,7 @@ _server_started = datetime.now(timezone.utc).isoformat()
 
 
 def resolve_token(token: Optional[str]) -> Optional[str]:
-    """Resolve token from argument or BUILDBANNER_TOKEN env var."""
+    """Get the token from the argument or the BUILDBANNER_TOKEN environment variable."""
     if token is not None:
         return token
     return os.environ.get(TOKEN_ENV_VAR)
@@ -183,7 +183,7 @@ def resolve_token(token: Optional[str]) -> Optional[str]:
 def validate_token(
     request_header: Optional[str], configured_token: Optional[str],
 ) -> bool:
-    """Validate a Bearer token from request header against configured token."""
+    """Check the Bearer token in the request header against the configured token."""
     if not configured_token:
         return True
 
@@ -204,7 +204,7 @@ def validate_token(
 def get_banner_data(
     extras: Optional[Callable[[], Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
-    """Build the banner data dict. Never raises."""
+    """Build the banner data dictionary without raising exceptions."""
     try:
         return _build_banner_data(extras)
     except Exception as err:
@@ -249,7 +249,7 @@ def _build_banner_data(
             logger.error(f'BuildBanner: extras callback threw: {err}')
 
     if custom:
-        # Stringify non-string values, omit None
+        # Skip None and convert non-string values to strings.
         clean_custom: Dict[str, str] = {}
         for ck, cv in custom.items():
             if cv is None:
@@ -258,7 +258,7 @@ def _build_banner_data(
         if clean_custom:
             data['custom'] = clean_custom
 
-    # Remove null top-level fields (except _buildbanner)
+    # Remove top-level fields whose value is None, except _buildbanner.
     keys_to_remove = [
         k for k, v in data.items()
         if v is None and k != '_buildbanner'

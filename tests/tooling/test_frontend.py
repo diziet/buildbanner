@@ -1,4 +1,4 @@
-"""scripts/frontend.sh: the worktree-local Node fails closed and runs commands under the pin."""
+"""Test that scripts/frontend.sh requires the pinned Node in the worktree and runs commands with it."""
 
 import os
 import re
@@ -28,14 +28,14 @@ def _frontend(*args: str, node_version: str | None) -> subprocess.CompletedProce
 
 
 def test_frontend_requires_make_pin() -> None:
-    """A direct invocation without the Makefile pin fails with "set by Makefile"."""
+    """Calling the script directly without the Makefile pin fails with "set by Makefile"."""
     result = _frontend("doctor", node_version=None)
     assert result.returncode != 0
     assert "set by Makefile" in result.stderr
 
 
 def test_frontend_doctor_never_installs_missing_runtime() -> None:
-    """Without the pinned Node, `doctor` reports its sanctioned repair, `make node-install`.
+    """If the pinned Node is missing, `doctor` tells the user to run `make node-install`.
 
     No `.tools/node-v0.0.0-test-*` path exists after the run.
     """

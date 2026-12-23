@@ -21,19 +21,19 @@ CACHE = "client/src/cache.js"
 
 
 def size_budget_bytes(root: Path) -> str:
-    """Return BUDGET_BYTES from client/scripts/size-budget.js, with commas."""
+    """Return BUDGET_BYTES from client/scripts/size-budget.js with commas separating thousands."""
     budget = regex_group(root, SIZE_BUDGET, r"^const BUDGET_BYTES = (\d+);$")
     return f"{int(budget):,}"
 
 
 def cache_key(root: Path) -> str:
-    """Return the localStorage key pattern the banner cache uses, as code."""
+    """Return the banner cache's localStorage key pattern as inline code."""
     prefix = regex_group(root, CACHE, r'^const CACHE_KEY_PREFIX = "([^"]+)";$')
     return f"`{prefix}:<endpoint>`"
 
 
 def cache_max_age_hours(root: Path) -> int:
-    """Return CACHE_MAX_AGE_MS in client/src/cache.js, in hours."""
+    """Return the value of CACHE_MAX_AGE_MS from client/src/cache.js in hours."""
     pattern = r"^const CACHE_MAX_AGE_MS = (\d+) \* 60 \* 60 \* 1000;$"
     return int(regex_group(root, CACHE, pattern))
 

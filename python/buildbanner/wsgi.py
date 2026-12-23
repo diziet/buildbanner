@@ -1,4 +1,4 @@
-"""BuildBanner WSGI wrapper — intercepts requests to serve build info."""
+"""BuildBanner WSGI wrapper that intercepts requests to serve build information."""
 
 import json
 from typing import Any, Callable, Dict, List, Optional

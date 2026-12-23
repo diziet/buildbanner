@@ -21,7 +21,7 @@ TYPE_MAP = {
     'object': dict,
 }
 
-# Add python/ to sys.path so buildbanner is importable
+# Add python/ to sys.path so the tests can import buildbanner.
 PYTHON_ROOT = Path(__file__).parent.parent.parent / 'python'
 if str(PYTHON_ROOT) not in sys.path:
     sys.path.insert(0, str(PYTHON_ROOT))
@@ -139,7 +139,7 @@ class TestBranchDetection:
         ],
     )
     def test_branch_detection(self, fixture):
-        """Each branch detection fixture produces identical output."""
+        """The detected branch must match the expected value for each fixture."""
         with _load_core(git_kwargs={
             'branch_output': fixture['input'],
             'tag_output': fixture['tag'],
@@ -161,7 +161,7 @@ class TestBuildbannerVersion:
 
 
 class TestShaFields:
-    """Both sha (7 chars) and sha_full (40 chars) must be emitted."""
+    """The response must include both sha (7 characters) and sha_full (40 characters)."""
 
     def test_sha_and_sha_full_emitted(self):
         """sha is 7 chars, sha_full is 40 chars, sha == sha_full[:7]."""
@@ -174,7 +174,7 @@ class TestShaFields:
 
 
 class TestCustomStringification:
-    """Custom field stringification must be consistent."""
+    """All three helpers must convert custom field values to strings in the same way."""
 
     def test_integer_is_stringified(self):
         """Integer custom values become strings."""
@@ -198,7 +198,7 @@ class TestCustomStringification:
 
 
 class TestCustomEnvVars:
-    """BUILDBANNER_CUSTOM_* env vars must produce identical custom maps."""
+    """BUILDBANNER_CUSTOM_* environment variables must produce identical custom maps across languages."""
 
     def test_lowercased_suffix_maps_to_custom(self):
         with _load_core(
@@ -248,7 +248,7 @@ class TestJsonStructure:
         assert data['_buildbanner']['version'] == 1
 
     def test_null_fields_omitted(self):
-        """With git log failing, sha, branch and repo_url are each absent or not None."""
+        """When git log fails, sha, branch and repo_url may be absent. Each field that is present must have a value other than None."""
         with _load_core(git_kwargs={
             'log_output': None,
             'branch_output': None,

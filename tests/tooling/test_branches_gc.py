@@ -1,4 +1,4 @@
-"""scripts/branches_gc.py: classification and the delete-only-merged rule."""
+"""Test how scripts/branches_gc.py classifies branches and deletes only merged branches."""
 
 from __future__ import annotations
 

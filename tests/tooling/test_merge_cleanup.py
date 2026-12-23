@@ -18,7 +18,7 @@ def test_cleanup_preserves_work_added_during_gate(
     capsys: pytest.CaptureFixture[str],
     change: str,
 ) -> None:
-    """A completed merge does not authorize discarding later local work."""
+    """Cleanup must preserve later local changes even after the merge succeeds."""
     worktree = tmp_path / "working"
     pr.repo.git("worktree", "add", "-q", str(worktree), "feat/x")
     name = "feature.py" if change == "tracked" else "new-work.txt"

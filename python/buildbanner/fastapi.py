@@ -1,4 +1,4 @@
-"""BuildBanner FastAPI/Starlette adapter — ASGI middleware serving build info."""
+"""BuildBanner ASGI middleware for FastAPI and Starlette that serves build information."""
 
 import json
 import logging
@@ -16,7 +16,7 @@ DEFAULT_PATH = '/buildbanner.json'
 async def _send_json_response(
     send: Callable, body: Dict[str, Any], status: int,
 ) -> None:
-    """Send a JSON HTTP response via ASGI send callable."""
+    """Send a JSON HTTP response using the ASGI send callable."""
     payload = json.dumps(body).encode('utf-8')
     headers = [
         [b'content-type', b'application/json'],
@@ -43,7 +43,7 @@ class BuildBannerMiddleware:
         extras: Optional[Callable[[], Dict[str, Any]]] = None,
         token: Optional[str] = None,
     ) -> None:
-        """Initialize middleware with ASGI app and options."""
+        """Initialize the middleware with the ASGI app and options."""
         self.app = app
         self.path = path
         self.extras = extras
@@ -68,7 +68,7 @@ class BuildBannerMiddleware:
         await _send_json_response(send, data, status=200)
 
     def _is_banner_request(self, scope: Dict[str, Any]) -> bool:
-        """Check if scope matches a GET request on the configured path."""
+        """Check whether the scope describes a GET request on the configured path."""
         if scope.get('type') != SCOPE_TYPE_HTTP:
             return False
         if scope.get('method') != METHOD_GET:
@@ -78,7 +78,7 @@ class BuildBannerMiddleware:
     def _get_authorization_header(
         self, scope: Dict[str, Any],
     ) -> Optional[str]:
-        """Extract Authorization header value from ASGI scope."""
+        """Extract the Authorization header value from the ASGI scope."""
         headers = scope.get('headers', [])
         for name, value in headers:
             if name == b'authorization':

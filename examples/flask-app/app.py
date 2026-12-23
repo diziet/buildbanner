@@ -9,7 +9,7 @@ app.register_blueprint(buildbanner_blueprint())
 
 @app.route("/")
 def index():
-    """Serve the main page with BuildBanner script tag."""
+    """Serve the main page with the BuildBanner script tag."""
     return """<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><title>Flask + BuildBanner</title></head>

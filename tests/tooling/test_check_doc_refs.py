@@ -54,7 +54,7 @@ def _track(root: Path) -> None:
 
 @pytest.fixture
 def repo(tmp_path: Path, isolated_git_env: None) -> Path:
-    """A git repo with a Makefile, a Typer console script, scripts and clean docs."""
+    """A Git repo with a Makefile, a Typer console script, scripts and docs with valid references."""
     root = tmp_path / "repo"
     for relative, text in FILES.items():
         _write(root, relative, text)

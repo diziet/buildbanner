@@ -1,4 +1,4 @@
-"""BuildBanner Django adapter — middleware serving build info as JSON."""
+"""BuildBanner middleware for Django that serves build information as JSON."""
 
 from typing import Any, Callable, Dict, Optional
 
@@ -20,7 +20,7 @@ class BuildBannerMiddleware:
     """Django middleware that serves BuildBanner JSON on a configured path."""
 
     def __init__(self, get_response: Callable) -> None:
-        """Initialize middleware with Django's get_response callable."""
+        """Initialize the middleware with Django's get_response callable."""
         self.get_response = get_response
         self.path = _get_setting('BUILDBANNER_PATH', DEFAULT_PATH)
         self.extras = _get_setting('BUILDBANNER_EXTRAS')

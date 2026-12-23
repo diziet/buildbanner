@@ -44,7 +44,7 @@ from doc_refs_tree import (
 REPO_ROOT = Path(__file__).resolve().parent.parent
 ALLOWLIST = "docs/doc-refs-allow.txt"
 MAKE_COMMANDS = frozenset({"make", "gmake"})
-# These select another Makefile. TODO: resolve them instead of skipping the span.
+# These options select another Makefile. TODO: resolve them instead of skipping the span.
 OTHER_MAKEFILE = frozenset({"-C", "-f", "--directory", "--file", "--makefile"})
 MAKE_OPTIONS_WITH_VALUE = frozenset({"-I", "-o", "-W"})
 PYTHONS = frozenset({"python", "python3", ".venv/bin/python", "$(PY)"})
@@ -62,7 +62,7 @@ class AllowlistError(ValueError):
 
 @dataclass(frozen=True)
 class Finding:
-    """One reference in a doc that does not resolve."""
+    """An unresolved reference in a document."""
 
     doc: str
     line: int
@@ -72,13 +72,13 @@ class Finding:
     ignore_probes: tuple[str, ...] = ()
 
     def render(self) -> str:
-        """Return the failure line: file, line, kind, reference and reason."""
+        """Return a failure message with the file, line, kind, reference and reason."""
         return f"{self.doc}:{self.line}: {self.kind} `{self.reference}` {self.detail}"
 
 
 @dataclass(frozen=True)
 class Exemption:
-    """One allowlist entry and the line it came from."""
+    """An allowlist entry and its line number."""
 
     line: int
     doc_glob: str
@@ -86,14 +86,14 @@ class Exemption:
     reason: str
 
     def matches(self, finding: Finding) -> bool:
-        """True when the entry's globs match the finding's doc and reference."""
+        """Return True when the entry's globs match the finding's doc and reference."""
         return fnmatch.fnmatchcase(finding.doc, self.doc_glob) and fnmatch.fnmatchcase(
             finding.reference, self.reference_glob
         )
 
 
 def load_exemptions(path: Path, label: str = ALLOWLIST) -> list[Exemption]:
-    """Parse the allowlist; a missing file means no exemptions."""
+    """Parse the allowlist. Return an empty list if the file is missing."""
     if not path.is_file():
         return []
     entries: list[Exemption] = []
@@ -111,7 +111,7 @@ def load_exemptions(path: Path, label: str = ALLOWLIST) -> list[Exemption]:
 
 
 class Checker:
-    """Resolves the references in one repo's docs against its tree and commands."""
+    """Check documentation references against the repository's files, directories and commands."""
 
     def __init__(self, root: Path) -> None:
         """Index the tree, the Makefile targets and the Python commands once."""
@@ -122,7 +122,7 @@ class Checker:
         self.checked: list[str] = []
 
     def check_doc(self, doc: str) -> list[Finding]:
-        """Return the unresolved references in one doc, ignored paths included."""
+        """Return unresolved references in one document, including paths Git ignores."""
         text = (self.root / doc).read_text(encoding="utf-8")
         findings: list[Finding] = []
         for span in code_spans(text):
@@ -137,7 +137,7 @@ class Checker:
         return findings
 
     def _check_path(self, doc: str, line: int, token: str) -> list[Finding]:
-        """Report a path-shaped token that names nothing in the tree."""
+        """Report a token that looks like a path but names no file or directory in the tree."""
         candidate = path_candidate(token)
         if candidate is None:
             return []
@@ -169,7 +169,7 @@ class Checker:
     def _program(
         self, doc: str, line: int, words: list[str]
     ) -> tuple[list[Finding], Program | None, list[str]]:
-        """Identify the repo program a command runs; None for an outside command."""
+        """Identify the repository program the command runs. Use None for an external command."""
         if words[0] == "uv":
             words = words[2:] if words[1:2] == ["run"] else []
         if words and words[0] in PYTHONS:
@@ -221,7 +221,7 @@ class Checker:
     def _check_flags(
         self, doc: str, line: int, program: Program | None, words: list[str]
     ) -> list[Finding]:
-        """Report `--flags` the program, or for bare flags the whole repo, lacks."""
+        """Report `--flags` the program does not define. For bare flags, report those no command in the repo defines."""
         defined = program.flags if program else self.programs.all_flags()
         owner = program.label if program else "any command in the repo"
         findings: list[Finding] = []
@@ -239,7 +239,7 @@ class Checker:
 
 
 def _split(text: str) -> list[str]:
-    """Split a span into shell words; fall back to whitespace on bad quoting."""
+    """Split a span into shell words. If the quoting is invalid, split on whitespace."""
     try:
         return shlex.split(text)
     except ValueError:
@@ -247,7 +247,7 @@ def _split(text: str) -> list[str]:
 
 
 def _commands(words: list[str]) -> list[list[str]]:
-    """Split shell words at `&&`, `||`, `;` and `|`; drop leading VAR=value words."""
+    """Split shell words at `&&`, `||`, `;` and `|`. Drop leading VAR=value words."""
     commands: list[list[str]] = [[]]
     for word in words:
         if word in SEPARATORS:
@@ -265,7 +265,7 @@ def drop_ignored(root: Path, findings: list[Finding]) -> list[Finding]:
 
 
 def run(root: Path, allowlist: Path) -> int:
-    """Check every doc, apply exemptions, print the verdict; return the exit code."""
+    """Check every document, apply exemptions and print the result. Return the exit code."""
     exemptions = load_exemptions(allowlist)
     docs = list_docs(root)
     checker = Checker(root)

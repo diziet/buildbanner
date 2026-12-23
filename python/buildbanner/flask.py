@@ -1,4 +1,4 @@
-"""BuildBanner Flask adapter — Blueprint serving build info as JSON."""
+"""BuildBanner Flask Blueprint that serves build information as JSON."""
 
 import json
 import logging

@@ -1,4 +1,4 @@
-"""Tests for BuildBanner Python package structure and imports."""
+"""Tests for the structure and imports of the BuildBanner Python package."""
 
 import importlib
 
@@ -32,7 +32,7 @@ def test_buildbanner_wsgi_importable() -> None:
 
 
 def test_version_string_present() -> None:
-    """Package exposes a __version__ string."""
+    """The package exposes a __version__ string."""
     import buildbanner
     assert hasattr(buildbanner, '__version__')
     assert isinstance(buildbanner.__version__, str)

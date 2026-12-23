@@ -48,8 +48,8 @@ KNOWN_TEST_FILES: frozenset[str] = frozenset(
         "tests/tooling/test_hooks.py",
     }
 )
-# Test files no gate suite runs, with the reason. An entry fails the check once its
-# file is gone or a suite runs it, so an exemption cannot outlive its reason.
+# List each test file that no gate suite runs and the reason for its exemption.
+# The check fails if the file no longer exists or a suite runs it.
 EXEMPT_TEST_FILES: dict[str, str] = {
     "tests/e2e/smoke.test.js": (
         "Playwright test in the system Google Chrome, which make deps does not install. "
@@ -60,10 +60,10 @@ EXEMPT_TEST_FILES: dict[str, str] = {
 
 @dataclass(frozen=True)
 class Suite:
-    """One test command in a Makefile recipe, and its runner's list arguments.
+    """A Makefile test command and the arguments its runner uses to list test files.
 
-    `recipe` is a regex for that command's line in `make -n <target>`. A tooling
-    test matches each one, so this table cannot drift from the Makefile unnoticed.
+    `recipe` is a regex for the command's line in `make -n <target>`. A tooling
+    test checks that each regex still matches the corresponding Makefile command.
     """
 
     target: str
@@ -74,7 +74,7 @@ class Suite:
 
     @property
     def label(self) -> str:
-        """Name the suite in problem messages: target and directory."""
+        """Identify the suite by target and directory in error messages."""
         return f"{self.target} in {self.cwd}"
 
 
@@ -121,7 +121,7 @@ class Toolchain:
 
 
 def list_command(root: Path, suite: Suite, tools: Toolchain) -> list[str]:
-    """Return the argv that makes `suite`'s runner print its test files."""
+    """Return the argv that tells the runner for `suite` to list its test files."""
     if suite.runner == "vitest":
         frontend = str(root / "scripts" / "frontend.sh")
         vitest = ["npx", "vitest", "list", *suite.args, "--filesOnly", "--json"]
@@ -145,24 +145,24 @@ def runner_env(tools: Toolchain) -> dict[str, str]:
 
 
 def parse_vitest(output: str) -> list[str]:
-    """Files from `vitest list --filesOnly --json`: absolute paths."""
+    """Return absolute file paths from `vitest list --filesOnly --json`."""
     return [str(entry["file"]) for entry in json.loads(output)]
 
 
 def parse_pytest(output: str) -> list[str]:
-    """Files from `pytest --collect-only -q`: node ids relative to the rootdir."""
+    """Extract file paths relative to rootdir from the node IDs in `pytest --collect-only -q` output."""
     return sorted(
         {line.split("::", 1)[0] for line in output.splitlines() if "::" in line}
     )
 
 
 def parse_rspec(output: str) -> list[str]:
-    """Files from `rspec --dry-run --format json`: paths relative to the cwd."""
+    """Return file paths relative to cwd from `rspec --dry-run --format json`."""
     return sorted({str(example["file_path"]) for example in json.loads(output)["examples"]})
 
 
 PARSERS = {"vitest": parse_vitest, "pytest": parse_pytest, "rspec": parse_rspec}
-# pytest exits 5 when it collects nothing; the known minimum set catches that case.
+# pytest exits with 5 when it collects no tests. The minimum set check detects this case.
 OK_EXIT_CODES = {"vitest": {0}, "pytest": {0, 5}, "rspec": {0}}
 
 
@@ -205,7 +205,7 @@ def list_suite_files(
 def listed_test_files(
     root: Path, tools: Toolchain, suites: tuple[Suite, ...] = SUITES
 ) -> tuple[dict[str, list[str]], list[str]]:
-    """Map each listed file to the suites that run it; also return listing problems."""
+    """Map each listed file to the suites that run it. Also return any errors from listing files."""
     listed: dict[str, list[str]] = {}
     problems: list[str] = []
     for suite in suites:
@@ -239,7 +239,7 @@ def check_tests_run(
     known: frozenset[str] | None = None,
     exempt: dict[str, str] | None = None,
 ) -> list[str]:
-    """(a) Every test file on disk is run by exactly one suite or is exempt."""
+    """(a) Exactly one suite must run each test file on disk unless the file is exempt."""
     known = KNOWN_TEST_FILES if known is None else known
     exempt = EXEMPT_TEST_FILES if exempt is None else exempt
     on_disk = test_files_on_disk(root)
@@ -265,7 +265,7 @@ def check_tests_run(
 
 
 def _reference_corpus(root: Path) -> dict[Path, str]:
-    """Return {file: text} for Makefile, hooks and scripts, comment lines stripped."""
+    """Return {file: text} for the Makefile, hooks and scripts after removing comment lines."""
     files = [
         root / "Makefile",
         *sorted((root / ".githooks").glob("*")),
@@ -283,7 +283,7 @@ def _reference_corpus(root: Path) -> dict[Path, str]:
 
 
 def check_scripts_referenced(root: Path) -> list[str]:
-    """(b) Every scripts/* file is named by the Makefile, a hook, or another script."""
+    """(b) The Makefile, a hook or another script must name each scripts/* file."""
     corpus = _reference_corpus(root)
     problems: list[str] = []
     for script in sorted((root / "scripts").glob("*")):
