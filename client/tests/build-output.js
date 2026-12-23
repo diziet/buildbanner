@@ -7,7 +7,7 @@ import { join, resolve } from "node:path";
 export const DIST_DIR = resolve(import.meta.dirname, "..", "dist");
 const BUILD_SCRIPT = resolve(import.meta.dirname, "..", "scripts", "build.js");
 
-/** Run scripts/build.js into a new temporary directory and return its path. */
+/** Run scripts/build.js with a new temporary output directory and return the directory's path. */
 export function buildToTempDir() {
   const outDir = mkdtempSync(join(tmpdir(), "buildbanner-build-"));
   execFileSync(process.execPath, [BUILD_SCRIPT, outDir], { stdio: "pipe" });
