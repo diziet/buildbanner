@@ -34,7 +34,7 @@ else
   fail "gh not found on PATH" "brew install gh"
 fi
 
-# 2. The pinned Node in .tools/, and node_modules matching package-lock.json.
+# 2. Check that .tools/ has the pinned Node version and node_modules matches package-lock.json.
 if node_report="$(NODE_VERSION="$NODE_VERSION" bash scripts/frontend.sh doctor 2>&1)"; then
   ok "Node $NODE_VERSION in .tools/ and the locked npm packages"
 else
@@ -59,8 +59,8 @@ else
   fail "$VENV/bin/python missing" "make venv"
 fi
 
-# 4. RUBY_BIN's Ruby satisfies ruby/buildbanner.gemspec, and ruby/vendor/bundle has every gem in
-# ruby/Gemfile.lock. `bundle check` only reads; it does not install the locked Bundler.
+# 4. Check that Ruby in RUBY_BIN satisfies ruby/buildbanner.gemspec and ruby/vendor/bundle contains
+# every gem in ruby/Gemfile.lock. `bundle check` is read-only and does not install the locked Bundler.
 if [ -x "$RUBY_BIN/ruby" ] && [ -x "$RUBY_BIN/bundle" ]; then
   ruby_version="$("$RUBY_BIN/ruby" -e 'print RUBY_VERSION')"
   if "$RUBY_BIN/ruby" -e 'spec = Gem::Specification.load("ruby/buildbanner.gemspec")
@@ -87,8 +87,8 @@ else
   fail "core.hooksPath is '${hooks_path:-unset}', expected .githooks" "make hooks-install"
 fi
 
-# 6. The system Google Chrome that tests/e2e/playwright.config.js launches (channel 'chrome').
-# Chrome updates itself, so the probe checks only that it is installed, not its version.
+# 6. tests/e2e/playwright.config.js launches the system Google Chrome on channel 'chrome'.
+# Chrome updates itself, so the probe checks only whether Chrome is installed.
 chrome_app="/Applications/Google Chrome.app"
 if [ -x "$chrome_app/Contents/MacOS/Google Chrome" ]; then
   ok "Google Chrome $(plutil -extract CFBundleShortVersionString raw -o - "$chrome_app/Contents/Info.plist") at $chrome_app"
