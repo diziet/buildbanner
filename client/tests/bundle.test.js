@@ -1,4 +1,4 @@
-/** Bundle output validation tests for BuildBanner client. */
+/** Tests for the BuildBanner client bundle. */
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
@@ -64,7 +64,7 @@ describe("bundle output", () => {
     expect(size).toBeLessThanOrEqual(BUDGET_BYTES);
   });
 
-  it("IIFE format (no import/export statements)", () => {
+  it("the IIFE output contains no import or export statements", () => {
     const code = readFileSync(MIN_PATH, "utf8");
     expect(code).not.toMatch(/\bimport\s/);
     expect(code).not.toMatch(/\bexport\s/);
