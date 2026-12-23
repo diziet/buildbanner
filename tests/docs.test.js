@@ -61,7 +61,7 @@ describe('README contains required sections', () => {
 });
 
 describe('security.md mentions token limitations', () => {
-  it('mentions token is not a security boundary', () => {
+  it('states that the token is not a security boundary', () => {
     const security = readDoc('docs/security.md');
     expect(security.toLowerCase()).toContain('not a security boundary');
   });
@@ -74,7 +74,7 @@ describe('README references schema.json', () => {
   });
 });
 
-describe('all framework names are mentioned in README', () => {
+describe('README mentions all framework names', () => {
   const frameworks = [
     'Flask',
     'Django',

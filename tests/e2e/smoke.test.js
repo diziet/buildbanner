@@ -29,7 +29,7 @@ test.afterAll(async () => {
   if (server) await closeServer(server);
 });
 
-/** Navigate to URL and wait for banner to appear. */
+/** Navigate to the URL and wait for the banner to appear. */
 async function goAndWaitForBanner(page, url) {
   await page.goto(url);
   await page.locator(BANNER_SELECTOR).waitFor({ timeout: BANNER_TIMEOUT });
@@ -49,7 +49,7 @@ async function shadowQuery(page, selector) {
   );
 }
 
-/** Read computed paddingTop of <html> element. */
+/** Read the computed paddingTop of the <html> element. */
 async function getPaddingTop(page) {
   return page.evaluate(
     () => parseInt(getComputedStyle(document.documentElement).paddingTop, 10) || 0,
@@ -111,7 +111,7 @@ test('5: branch links to correct GitHub tree URL', async ({ page }) => {
   expect(result.href).toBe('https://github.com/acme/widget/tree/main');
 });
 
-test('6: removing repo_url renders SHA and branch as plain text', async ({ page }) => {
+test('6: when repo_url is absent, the banner displays the SHA and branch as plain text', async ({ page }) => {
   const { server: srv, baseUrl: url } = await createServer({
     ...FIXTURE,
     repo_url: undefined,
@@ -129,7 +129,7 @@ test('6: removing repo_url renders SHA and branch as plain text', async ({ page 
   }
 });
 
-test('7: custom fields render alphabetically with correct data-segment', async ({ page }) => {
+test('7: custom fields appear in alphabetical order with matching data-segment values', async ({ page }) => {
   await goAndWaitForBanner(page, baseUrl);
 
   const customSegments = await page.evaluate((sel) => {
@@ -165,7 +165,7 @@ test('8: dismiss button removes banner and resets paddingTop to 0', async ({ pag
   expect(await getPaddingTop(page)).toBe(0);
 });
 
-test('9: polling updates banner in-place (no flicker)', async ({ page }) => {
+test('9: polling updates the banner in place without flicker', async ({ page }) => {
   const { server: srv, baseUrl: url, setFixture } = await createServer(FIXTURE, {
     poll: 1,
   });
@@ -215,7 +215,7 @@ test('10: BuildBanner.destroy() removes banner and restores padding', async ({ p
   expect(await getPaddingTop(page)).toBe(0);
 });
 
-test('11: 500 from endpoint shows no banner and no console error', async ({ page }) => {
+test('11: when the endpoint returns 500, no banner appears and the console logs no error', async ({ page }) => {
   const { server: srv, baseUrl: url } = await createServer(FIXTURE, {
     forceError: true,
   });
@@ -259,7 +259,7 @@ test('12: env-hide with matching environment shows no banner', async ({ page }) 
   }
 });
 
-test('13: CSS isolation — host page styles do not bleed into banner', async ({ page }) => {
+test('13: host page CSS does not change the banner styles', async ({ page }) => {
   await goAndWaitForBanner(page, baseUrl);
 
   await page.addStyleTag({
@@ -277,7 +277,7 @@ test('13: CSS isolation — host page styles do not bleed into banner', async ({
   expect(styles.color).not.toBe('rgb(255, 0, 0)');
 });
 
-test('14: push mode sets paddingTop equal to banner offsetHeight', async ({ page }) => {
+test('14: push mode sets paddingTop to the banner’s offsetHeight', async ({ page }) => {
   await goAndWaitForBanner(page, baseUrl);
 
   const { paddingTop, offsetHeight } = await page.evaluate((sel) => {
@@ -289,7 +289,7 @@ test('14: push mode sets paddingTop equal to banner offsetHeight', async ({ page
   expect(paddingTop).toBe(offsetHeight);
 });
 
-test('15: tests.url present renders status segment as clickable <a>', async ({ page }) => {
+test('15: when tests.url is present, the status segment renders as a clickable <a>', async ({ page }) => {
   const fixtureWithTests = {
     ...FIXTURE,
     tests: { status: 'pass', summary: '42 passed', url: '/test-results' },
