@@ -13,8 +13,8 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 KNOWN = frozenset({"tests/alpha.test.js"})
-# The doc targets and GATE_SH's docs-only list let the mini repo pass checks (c) and (d),
-# which test_gate_wiring_stages.py tests.
+# The doc targets and GATE_SH's docs-only list let the mini repo pass checks (c) and (d).
+# test_gate_wiring_stages.py tests those checks.
 MAKEFILE = (
     "test-js: ## Blocking gate: vitest\n\tnpm test\n"
     "gate: ## Blocking gate: everything\n\tbash scripts/gate.sh\n"
@@ -86,7 +86,7 @@ def test_helpers_and_ignored_files_are_not_test_files(mini_repo: Path) -> None:
 
 
 def test_file_run_by_two_suites_fails_by_name(mini_repo: Path) -> None:
-    """The root vitest run once also ran client/tests; this is the check for it."""
+    """The root vitest suite used to run client/tests too. Verify that the check names files run by two suites."""
     listed = {"tests/alpha.test.js": ["test-js in .", "test-js in client"]}
     assert _run_problems(mini_repo, listed) == [
         "test file run by more than one suite: tests/alpha.test.js "
